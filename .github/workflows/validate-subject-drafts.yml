@@ -59,5 +59,15 @@ jobs:
           if (html.includes("localStorage.setItem('selectedFilesBase64'") || html.includes("localStorage.setItem('previewUrl'")) {
             throw new Error('Image data must not be persisted in localStorage.');
           }
-          console.log('PASS: ' + checked + ' inline script(s) parse; all ' + checks.length + ' subject-isolation safeguards found.');
+          const analysisChecks = [
+            ['function setStudyAnalysisLock(locked)', 'analysis lock helper'],
+            ['setStudyAnalysisLock(true);', 'analysis lock activation'],
+            ['setStudyAnalysisLock(false);', 'analysis lock release'],
+            ["document.querySelectorAll('#photoPreview button')", 'photo removal controls locked during analysis'],
+            ['if (notesInput) notesInput.disabled = locked;', 'notes field locked during analysis'],
+            ['remove.disabled = studyAnalysisInProgress;', 'individual photo removal disabled during analysis'],
+            ['clearAll.disabled = studyAnalysisInProgress;', 'clear-all photo action disabled during analysis']
+          ];
+          for (const [needle, name] of analysisChecks) if (!html.includes(needle)) throw new Error('Missing safeguard: ' + name);
+          console.log('PASS: ' + checked + ' inline script(s) parse; all ' + (checks.length + analysisChecks.length) + ' safeguards found.');
           NODE
