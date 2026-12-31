@@ -57,6 +57,9 @@ jobs:
             throw new Error('Remote profile sync is not blocked before database access.');
           }
           if (!html.includes('Modo vista previa seguro')) throw new Error('Visible preview safety notice is missing.');
+          if (html.includes('openPreviousVersion') || html.includes('Excelencia_4ESO_anterior.html')) throw new Error('Preview must not link to an unavailable legacy app.');
+          if (!html.includes('id="previousVersionBtn" type="button" disabled aria-disabled="true"')) throw new Error('Header legacy-version control must be visibly disabled in preview.');
+          if (!html.includes('5. Versión anterior no disponible en la vista previa')) throw new Error('Update modal must explain that the legacy version is unavailable in preview.');
           const draftChecks = [
             [/id="subjectSelect" onchange="switchStudySubject\(this\.value\)"/, 'subject selector must save and load drafts'],
             [/const studyDrafts = new Map\(\)/, 'drafts must be isolated in a session map'],
