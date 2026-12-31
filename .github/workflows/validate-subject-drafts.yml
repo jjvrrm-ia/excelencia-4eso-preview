@@ -82,6 +82,20 @@ jobs:
             ['clearAll.disabled = studyAnalysisInProgress;', 'clear-all photo action disabled during analysis']
           ];
           for (const [needle, name] of analysisChecks) if (!html.includes(needle)) throw new Error('Missing safeguard: ' + name);
+          const syncStart = html.indexOf('async function syncNow(){');
+          const syncEnd = html.indexOf('function reviewLegacyScheduleRepairBackup()', syncStart);
+          if (syncStart < 0 || syncEnd < 0) throw new Error('Preview sync function boundaries are missing.');
+          const syncFunction = html.slice(syncStart, syncEnd);
+          const disabledMessageAt = syncFunction.indexOf('Sincronización remota desactivada en la vista previa');
+          const disabledReturnAt = syncFunction.indexOf('return;', disabledMessageAt);
+          const syncLogicAt = syncFunction.indexOf('if(syncInProgress)', disabledMessageAt);
+          if (disabledMessageAt < 0 || disabledReturnAt < 0 || syncLogicAt < 0 || disabledReturnAt > syncLogicAt) {
+            throw new Error('Remote profile sync must return before any sync logic in preview.');
+          }
+          const aiFunctionCalls = [...html.matchAll(/supabaseClient\\.functions\\.invoke\\(['"]([^'"]+)/g)].map(match => match[1]);
+          if (!aiFunctionCalls.length || aiFunctionCalls.some(name => name !== 'ai-study-preview')) {
+            throw new Error('Preview must invoke only the ai-study-preview Edge Function.');
+          }
           const previewStart = html.indexOf('async function generateSubjectPreview()');
           const previewEnd = html.indexOf('// ======= INSTALAR Y ACTUALIZAR LA PWA =======', previewStart);
           if (previewStart < 0 || previewEnd < 0) throw new Error('Subject preview function boundaries are missing.');
