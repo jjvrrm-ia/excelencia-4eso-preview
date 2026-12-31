@@ -493,6 +493,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     let activeStudyDraftKey = null;
     let imageImportInProgress = false;
     let studyAnalysisInProgress = false;
+    let subjectPreviewInProgress = false;
 
     // Cada perfil mantiene claves propias: nunca copiar ni alinear horarios entre perfiles.
     function userKey(base) {
@@ -708,7 +709,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
             <div><h3 class="font-bold text-[#102b46]">Previsión semanal / quincenal</h3><p class="text-xs text-slate-600 mt-1">Orientación curricular; no equivale a una programación confirmada por el profesor.</p></div>
             <select id="previewPeriod" class="border border-slate-300 rounded-lg bg-white px-2.5 py-2 text-xs"><option value="semana">Próxima semana</option><option value="quincena">Próximas dos semanas</option></select>
           </div>
-          <button type="button" onclick="generateSubjectPreview()" class="rounded-xl bg-[#102b46] text-white font-semibold text-sm px-4 py-2.5 hover:opacity-90">Preparar previsión de esta asignatura</button>
+          <button id="generateSubjectPreviewBtn" type="button" onclick="generateSubjectPreview()" class="rounded-xl bg-[#102b46] text-white font-semibold text-sm px-4 py-2.5 hover:opacity-90">Preparar previsión de esta asignatura</button>
           <p id="previewStatus" class="text-xs text-slate-600" aria-live="polite"></p>
           <div id="previewResult" class="hidden bg-white rounded-xl border border-indigo-100 p-4 text-sm text-slate-700 space-y-3"></div>
         </div>`;
@@ -779,32 +780,54 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     }
 
     async function generateSubjectPreview() {
-      const subject = document.getElementById('subjectSelect').value;
-      const period = document.getElementById('previewPeriod').value;
+      const subjectSelect = document.getElementById('subjectSelect');
+      const userSelect = document.getElementById('userSelect');
+      const periodSelect = document.getElementById('previewPeriod');
+      const button = document.getElementById('generateSubjectPreviewBtn');
+      const subject = subjectSelect.value;
+      const period = periodSelect.value;
+      const submittedProfile = currentUser;
       const status = document.getElementById('previewStatus');
       const result = document.getElementById('previewResult');
+      if (subjectPreviewInProgress) return;
       if (!supabaseClient || !cloudUser) {
         status.textContent = 'Inicia sesión en Nube e IA para generar la previsión con el asistente.';
         switchTab('nube');
         return;
       }
+
+      subjectPreviewInProgress = true;
+      const controls = [subjectSelect, userSelect, periodSelect, button].filter(Boolean);
+      const previousDisabled = controls.map(control => control.disabled);
+      controls.forEach(control => { control.disabled = true; });
+      const isSameRequest = () =>
+        currentUser === submittedProfile &&
+        subjectSelect.value === subject &&
+        periodSelect.value === period;
+
       status.textContent = 'Preparando una previsión basada en el currículo y en los apuntes guardados…';
       result.classList.add('hidden');
       try {
         const previous = archive.filter(item => item.subject === subject).slice(0, 5).map(item => ({ date: item.date, resumen: item.resumen }));
         const request = 'Prepara una previsión orientativa para la asignatura "' + subject + '" en 4.º ESO de la Comunidad de Madrid para ' + (period === 'quincena' ? 'las próximas dos semanas' : 'la próxima semana') + '. Devuelve SOLO un objeto JSON válido con las propiedades forecast (texto), sourceLevel (usa "Previsión probable basada en apuntes previos" o "Previsión curricular; confirmar con el profesor"), prerequisites (lista), essential (lista de aprendizajes imprescindibles), plus (lista de ampliaciones PLUS++), plan (lista de pasos de estudio). Basa la priorización en competencias específicas, criterios de evaluación y saberes básicos de 4.º ESO. No inventes una lista oficial de imprescindibles ni afirmes conocer la programación real del profesor. Si los apuntes no permiten anticipar el siguiente tema, dilo expresamente como previsión curricular. Resúmenes previos: ' + JSON.stringify(previous).slice(0, 7000);
-        const { data, error } = await supabaseClient.functions.invoke('ai-study-preview', { body: { action: 'search', profile: currentUser, query: request } });
+        const { data, error } = await supabaseClient.functions.invoke('ai-study-preview', { body: { action: 'search', profile: submittedProfile, query: request } });
         if (error) throw error;
+        if (!isSameRequest()) {
+          status.textContent = 'La previsión se ha detenido porque cambió el perfil, la asignatura o el periodo. No se ha guardado en otro perfil.';
+          return;
+        }
         let answer = String(data?.answer || '').replace(/^\x60{3}json\s*/i, '').replace(/\x60{3}$/i, '').trim();
         let parsed = parsePreviewPayload(answer);
         const hasPreviewStructure = value => Boolean(value && typeof value.forecast === 'string' && value.forecast.trim() && Array.isArray(value.essential) && Array.isArray(value.plus));
         if (!hasPreviewStructure(parsed)) {
-          // Recuperación limitada: convierte una respuesta libre en el esquema esperado.
-          // No sustituye ni borra la respuesta original si la conversión vuelve a fallar.
           const originalAnswer = answer;
           const repairRequest = 'Convierte el texto de orientación que aparece al final en un único objeto JSON válido, sin Markdown ni explicaciones fuera del JSON. Debe contener exactamente estas propiedades: forecast (texto), sourceLevel (texto), prerequisites (lista de textos), essential (lista de textos), plus (lista de textos), plan (lista de textos). Mantén las ideas del texto original, no inventes una programación confirmada del profesor y, si faltan datos, indícalo como previsión curricular. Texto que debes estructurar: ' + originalAnswer.slice(0, 3500);
           try {
-            const { data: repairData, error: repairError } = await supabaseClient.functions.invoke('ai-study-preview', { body: { action: 'search', profile: currentUser, query: repairRequest } });
+            const { data: repairData, error: repairError } = await supabaseClient.functions.invoke('ai-study-preview', { body: { action: 'search', profile: submittedProfile, query: repairRequest } });
+            if (!isSameRequest()) {
+              status.textContent = 'La previsión se ha detenido porque cambió el perfil, la asignatura o el periodo. No se ha guardado en otro perfil.';
+              return;
+            }
             if (!repairError) {
               const repairedAnswer = String(repairData?.answer || '').trim();
               const repaired = parsePreviewPayload(repairedAnswer);
@@ -817,6 +840,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
             console.warn('No se pudo estructurar la previsión en el segundo intento:', repairError);
           }
         }
+        if (!isSameRequest()) {
+          status.textContent = 'La previsión se ha detenido porque cambió el perfil, la asignatura o el periodo. No se ha guardado en otro perfil.';
+          return;
+        }
         if (!hasPreviewStructure(parsed)) {
           result.innerHTML = '<div><b>Respuesta orientativa de la IA:</b><p class="mt-2 whitespace-pre-line">' + escapeHtml(answer || 'La IA no ha devuelto contenido.') + '</p></div><p class="text-xs text-slate-500">La IA respondió en texto libre. Se ha conservado la orientación original; puedes volver a intentarlo más tarde para generar las listas estructuradas.</p>';
           result.classList.remove('hidden');
@@ -825,15 +852,15 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         }
         const safeList = value => Array.isArray(value) ? value.map(x => String(x)) : [];
         const prerequisites = safeList(parsed.prerequisites), essential = safeList(parsed.essential), plus = safeList(parsed.plus), plan = safeList(parsed.plan);
-        result.innerHTML = `
-          <div><b>Previsión:</b> ${escapeHtml(parsed.forecast)}</div>
-          <div><b>Tipo de previsión:</b> ${escapeHtml(parsed.sourceLevel || 'Previsión curricular')}</div>
-          <div><b>Conviene repasar:</b><ul class="list-disc pl-5 mt-1">${prerequisites.map(x => '<li>'+escapeHtml(x)+'</li>').join('')}</ul></div>
-          <div><b>IMPRESCINDIBLE:</b><ul class="list-disc pl-5 mt-1">${essential.map(x => '<li>'+escapeHtml(x)+'</li>').join('')}</ul></div>
-          <div><b>PLUS++:</b><ul class="list-disc pl-5 mt-1">${plus.map(x => '<li>'+escapeHtml(x)+'</li>').join('')}</ul></div>
-          <div><b>Plan recomendado:</b><ul class="list-disc pl-5 mt-1">${plan.map(x => '<li>'+escapeHtml(x)+'</li>').join('')}</ul></div>`;
+        result.innerHTML =
+          '<div><b>Previsión:</b> ' + escapeHtml(parsed.forecast) + '</div>' +
+          '<div><b>Tipo de previsión:</b> ' + escapeHtml(parsed.sourceLevel || 'Previsión curricular') + '</div>' +
+          '<div><b>Conviene repasar:</b><ul class="list-disc pl-5 mt-1">' + prerequisites.map(x => '<li>' + escapeHtml(x) + '</li>').join('') + '</ul></div>' +
+          '<div><b>IMPRESCINDIBLE:</b><ul class="list-disc pl-5 mt-1">' + essential.map(x => '<li>' + escapeHtml(x) + '</li>').join('') + '</ul></div>' +
+          '<div><b>PLUS++:</b><ul class="list-disc pl-5 mt-1">' + plus.map(x => '<li>' + escapeHtml(x) + '</li>').join('') + '</ul></div>' +
+          '<div><b>Plan recomendado:</b><ul class="list-disc pl-5 mt-1">' + plan.map(x => '<li>' + escapeHtml(x) + '</li>').join('') + '</ul></div>';
         result.classList.remove('hidden');
-        const previewKey = 'eso_learning_previews_' + currentUser.toLowerCase().replace(/[^a-z0-9]/g, '_');
+        const previewKey = 'eso_learning_previews_' + submittedProfile.toLowerCase().replace(/[^a-z0-9]/g, '_');
         let savedPreviews = {}; try { savedPreviews = JSON.parse(localStorage.getItem(previewKey) || '{}'); } catch (_) {}
         savedPreviews[subject + '|' + period] = { forecast: parsed.forecast, sourceLevel: parsed.sourceLevel || 'Previsión curricular', prerequisites, essential, plus, plan, generatedAt: new Date().toISOString() };
         localStorage.setItem(previewKey, JSON.stringify(savedPreviews));
@@ -841,6 +868,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         status.textContent = 'Previsión generada y guardada en este dispositivo. Contrástala con lo que indique el profesor.';
       } catch (error) {
         status.textContent = 'No se pudo generar la previsión: ' + (error.message || 'comprueba la conexión.');
+      } finally {
+        controls.forEach((control, index) => { control.disabled = previousDisabled[index]; });
+        subjectPreviewInProgress = false;
       }
     }
 
