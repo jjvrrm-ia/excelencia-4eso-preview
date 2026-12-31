@@ -103,7 +103,7 @@ test('permite quitar fotos y bloquea los controles durante el análisis', async 
     renderStudyPhotoPreviews(document.getElementById('subjectSelect').value);
   });
   await expect(page.locator('#photoPreview button', { hasText: 'Quitar foto' })).toHaveCount(2);
-  await page.getByRole('button', { name: 'Quitar foto 1' }).click();
+  await page.locator('#photoPreview button').filter({ hasText: 'Quitar foto 1' }).click();
   await expect(page.locator('#photoPreview button', { hasText: 'Quitar foto' })).toHaveCount(1);
   await page.getByRole('button', { name: 'Eliminar todas las fotos' }).click();
   await expect(page.locator('#photoPreview button')).toHaveCount(0);
