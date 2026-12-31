@@ -61,3 +61,9 @@ Keep the validated preview baseline separate from ongoing development. This docu
 - GitHub Pages project paths under the same account hostname share the same browser origin and therefore the same localStorage namespace. The app currently uses several direct localStorage keys (including active profile, cloud configuration, Gemini key and profile data), so publishing the snapshot under a second path on the same hostname would not provide data isolation.
 - Do not publish a second same-origin app path or call it an independent stable environment until storage isolation has been designed and validated, or a genuinely separate origin is available.
 - Current deployed preview root remains the only browser app URL. The stable branch is a snapshot only; development branch is not deployed.
+
+## PWA cache isolation hardening
+- Static review found that the preview Service Worker previously deleted every CacheStorage entry beginning with the generic `excelencia-pwa-` prefix. CacheStorage is shared by origin, so this could remove caches belonging to another EXCELENCIA route on the same hostname.
+- Development branch now uses the exclusive `excelencia-preview-pwa-` prefix and only removes older caches with that exact preview-owned prefix. It intentionally does not delete the old generic cache because ownership cannot be established safely.
+- The CI workflow now checks that the preview namespace is present and that broad generic cache deletion has not returned.
+- This is a development-branch code change only; it has not been published or tested in a real browser/PWA installation.
