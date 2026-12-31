@@ -71,6 +71,6 @@ Keep the validated preview baseline separate from ongoing development. This docu
 
 ## Isolated browser automation
 - Added `tests/preview-isolation.spec.cjs` and `playwright.config.cjs`. CI starts a local static server, blocks external network dependencies, and injects a fake Supabase client; no real account, profile data, Edge Function, or remote database is used.
-- Browser tests cover profile/subject draft separation, photo removal, control locking during analysis, restoration after analysis failure (including a control that was already disabled), and preview persistence under the originating profile.
-- CI run #71 (`53016338632`) completed successfully on Ubuntu 24.04: 4 browser tests passed. This is mocked local-browser evidence, not a live Supabase test or a manual test of the deployed Pages/PWA installation.
+- Browser tests cover profile/subject draft separation, photo removal, control locking during analysis, restoration after analysis failure (including a control that was already disabled), preview persistence under the originating profile, and restoration of pre-existing disabled states after photo import.
+- CI run #79 (`53016606560`) completed successfully on Ubuntu 24.04: 5 browser tests passed. This includes an actual browser-generated PNG passed through the photo-import pipeline, verifying that a pre-disabled photo input stays disabled afterwards. This is mocked local-browser evidence, not a live Supabase test or a manual test of the deployed Pages/PWA installation.
 - One earlier run failed because the test did not explicitly select its intended subject before analysis; the test setup was corrected and the complete suite then passed. No application code change was required for that test correction.
