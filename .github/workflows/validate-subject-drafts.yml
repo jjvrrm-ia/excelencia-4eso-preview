@@ -59,6 +59,18 @@ jobs:
           if (html.includes("localStorage.setItem('selectedFilesBase64'") || html.includes("localStorage.setItem('previewUrl'")) {
             throw new Error('Image data must not be persisted in localStorage.');
           }
+          const analysisStart = html.indexOf('async function analyzeNotes()');
+          const analysisEnd = html.indexOf('function displayResult(', analysisStart);
+          if (analysisStart < 0 || analysisEnd < 0) throw new Error('Analysis function boundaries are missing.');
+          const analysis = html.slice(analysisStart, analysisEnd);
+          const analysisStateChecks = [
+            ['const lockedControls=[btn,subjectSelect,userSelect,photoInput,document.getElementById(\'notesText\')', 'analysis captures all editable controls before locking'],
+            ['const previousControlStates=lockedControls.map(control=>({disabled:control.disabled,opacity50:control.classList.contains(\'opacity-50\')}));', 'analysis records pre-existing disabled and opacity states'],
+            ['control.disabled=previousControlStates[index].disabled;', 'analysis restores each control disabled state'],
+            ['control.classList.toggle(\'opacity-50\',previousControlStates[index].opacity50);', 'analysis restores each photo control visual state'],
+            ['btn.classList.toggle(\'opacity-60\',previousAnalyzeOpacity);', 'analysis restores the analyze button visual state']
+          ];
+          for (const [needle, name] of analysisStateChecks) if (!analysis.includes(needle)) throw new Error('Analysis state restoration: ' + name + '.');
           const analysisChecks = [
             ['function setStudyAnalysisLock(locked)', 'analysis lock helper'],
             ['setStudyAnalysisLock(true);', 'analysis lock activation'],
