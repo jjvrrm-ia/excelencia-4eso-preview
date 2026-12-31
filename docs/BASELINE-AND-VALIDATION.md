@@ -1,0 +1,51 @@
+# EXCELENCIA 4.º ESO — baseline and validation plan
+
+## Purpose
+Keep the validated preview baseline separate from ongoing development. This document is a working control record; it does not authorize promotion to the stable app or any production deployment.
+
+## Baseline snapshot
+- Repository: jjvrrm-ia/excelencia-4eso-preview
+- Baseline commit: dc16ccf2676c101f40d694f5de63bd11f5a0da5a
+- Snapshot branch: stable/baseline-2026-12-31
+- Development branch: development/next-generation
+- The snapshot branch must remain unchanged. Create all future work on development branches from an explicitly reviewed baseline.
+- GitHub Pages deployment remains tied to main. Do not merge development work into main without explicit authorization.
+
+## First candidate group — four improvements
+1. Isolate study text and photos by profile and subject.
+2. Provide visible per-photo and remove-all controls.
+3. Lock study text and photo controls while analysis is running, then restore them.
+4. Bind subject-preview requests and saved results to the originally submitted profile, subject and period.
+
+## Required validation before promotion
+### Automated checks
+- JavaScript syntax validation for all inline scripts.
+- Subject/profile draft-isolation safeguards.
+- Photo removal and analysis-lock safeguards.
+- Preview request stale-response/profile binding safeguards.
+- Previous-version unavailable link remains disabled in preview.
+- Preview AI calls remain on ai-study-preview.
+- Remote profile sync remains blocked in preview.
+- Full CI run succeeds on the candidate commit.
+
+### Manual browser checks
+- Switch between at least two subjects, add distinct text/photos, return and verify no cross-subject contamination.
+- Repeat with Gema, Sofía and Javier test profiles; verify drafts and previews do not cross profiles.
+- Add multiple photos, remove one, remove all, and confirm the correct subject draft updates.
+- Start analysis and verify text and photo controls stay disabled until completion; verify controls recover after success and failure.
+- Start a subject preview and verify profile/subject/period cannot change during the request; confirm the result is stored only for the originating context.
+- Confirm the previous-version controls are disabled and explanatory.
+- Confirm the visible app still identifies preview mode.
+
+## Explicitly not validated yet
+- Real end-to-end Supabase synchronization between separate test accounts/devices.
+- Full browser automation across the three profiles and all subjects.
+- Reliability and curriculum alignment of every subject's AI-generated summaries/questions.
+- Any data migration or rollback of real user data.
+
+## Promotion and rollback
+- Never promote only because CI passes.
+- Review the full diff and test evidence for the complete four-change group.
+- Preserve the exact prior application commit and separately assess data backup/restore requirements.
+- Promotion to the stable app requires explicit user authorization.
+- If a candidate fails, stop promotion; keep the prior stable version and investigate on a separate branch.
