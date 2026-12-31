@@ -53,6 +53,7 @@ Keep the validated preview baseline separate from ongoing development. This docu
 ## Additional development hardening
 - On 2026-12-31, static review found that `analyzeNotes()` unconditionally re-enabled controls in `finally`. This could overwrite a pre-existing disabled/visual state if analysis was entered from another UI state.
 - Development branch now captures the prior disabled and opacity states of the analysis button, profile/subject controls, photo input, notes field, and photo-removal buttons, then restores those exact states in `finally`.
+- A follow-up review found the same unconditional re-enable pattern in `addImageFiles()`. It now captures and restores the previous disabled state of the profile/subject selectors, analysis button and photo input; CI checks this behavior and a browser test exercises a pre-disabled photo input.
 - Added CI static checks for capture and restoration. This is a development-only hardening change; it has not been merged into the preview's deployed `main` or any stable/production repository.
 - Automated validation run for the code-only commit: 53012631802, success. The validation run for the follow-up workflow-check commit is 53012643559 and must also complete successfully before treating the added checks as verified.
 
