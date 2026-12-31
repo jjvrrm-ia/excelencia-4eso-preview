@@ -2,7 +2,7 @@ name: Validate subject-isolated study drafts
 
 on:
   push:
-    branches: ["fix/isolated-subject-study-drafts"]
+    branches: ["fix/isolated-subject-study-drafts", "development/next-generation"]
   pull_request:
     branches: ["main"]
 
