@@ -25,7 +25,7 @@ La revisión de `Excelencia_4ESO.html` en la rama de desarrollo encontró 59 lí
 - `excelencia_schedule_repair_backup_v1` y `excelencia_schedule_repair_review_v1`: respaldo y estado de revisión de reparación de horarios.
 
 ### Almacenamiento del SDK
-La aplicación inicializa el cliente Supabase para autenticación incluso cuando la sincronización de perfiles está bloqueada en la vista previa. El SDK puede mantener estado de sesión en almacenamiento del navegador. Su clave efectiva debe identificarse mediante una prueba controlada, sin inspeccionar ni exponer tokens o valores de sesión.
+La aplicación inicializa el cliente Supabase para autenticación incluso cuando la sincronización de perfiles está bloqueada en la vista previa. El código usa `createClient(cfg.url,cfg.key)` sin configurar un `storageKey` de autenticación propio. Las dos apps conocidas apuntan al mismo proyecto Supabase y se sirven desde el mismo origen; por ello, el almacenamiento de sesión predeterminado del SDK puede coincidir y compartir la sesión entre rutas. La clave efectiva y el comportamiento exacto deben verificarse con una prueba controlada, sin inspeccionar ni exponer tokens o valores de sesión. Esto refuerza que la separación real de origen es preferible a un namespace parcial de claves de la app.
 
 ### Copias de seguridad
 La exportación/restauración actual usa una lista explícita de claves de la aplicación. Cualquier futuro aislamiento por prefijo u origen deberá revisar también ambos sentidos de la copia de seguridad; no basta con cambiar las lecturas y escrituras ordinarias.
