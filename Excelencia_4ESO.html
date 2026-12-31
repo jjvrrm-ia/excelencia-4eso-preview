@@ -624,22 +624,31 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       preview.replaceChildren();
       selectedFilesBase64.forEach((image, index) => {
         const wrapper = document.createElement('div');
-        wrapper.className = 'relative';
+        wrapper.className = 'flex flex-col items-center gap-1.5 p-2 rounded-xl border border-slate-200 bg-white';
         const img = document.createElement('img');
         img.src = image.previewUrl;
         img.alt = 'Foto de apuntes ' + (index + 1) + ' de ' + subject;
-        img.className = 'w-20 h-20 object-cover rounded-xl border border-slate-200 shadow-sm';
+        img.className = 'w-20 h-20 object-cover rounded-lg border border-slate-200 shadow-sm';
         wrapper.appendChild(img);
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.textContent = '×';
+        remove.textContent = 'Quitar foto ' + (index + 1);
         remove.title = 'Quitar esta fotografía';
         remove.setAttribute('aria-label', 'Quitar fotografía ' + (index + 1) + ' de ' + subject);
-        remove.className = 'absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-600 text-white font-bold shadow';
+        remove.className = 'w-full px-2 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm';
         remove.onclick = () => removeStudyPhoto(index);
         wrapper.appendChild(remove);
         preview.appendChild(wrapper);
       });
+      if (selectedFilesBase64.length) {
+        const clearAll = document.createElement('button');
+        clearAll.type = 'button';
+        clearAll.textContent = 'Eliminar todas las fotos';
+        clearAll.title = 'Eliminar todas las fotografías de esta asignatura';
+        clearAll.className = 'self-start px-3 py-2 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 text-sm font-semibold';
+        clearAll.onclick = clearStudyPhotos;
+        preview.appendChild(clearAll);
+      }
     }
 
     function removeStudyPhoto(index) {
@@ -652,6 +661,20 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       if (photoStatus) photoStatus.textContent = selectedFilesBase64.length ? selectedFilesBase64.length + ' de 10 fotografías añadidas a ' + subject + '.' : 'Todavía no hay fotos añadidas a esta asignatura.';
       const status = document.getElementById('analyzeStatus');
       if (status) status.textContent = selectedFilesBase64.length ? selectedFilesBase64.length + ' fotografía(s) preparadas para ' + subject + '.' : 'Fotografía eliminada. Puedes añadir otra.';
+    }
+
+    function clearStudyPhotos() {
+      if (!selectedFilesBase64.length) return;
+      selectedFilesBase64 = [];
+      const fileInput = document.getElementById('photoInput');
+      if (fileInput) fileInput.value = '';
+      saveActiveStudyDraft();
+      const subject = document.getElementById('subjectSelect')?.value || '';
+      renderStudyPhotoPreviews(subject);
+      const photoStatus = document.getElementById('photoSelectionStatus');
+      if (photoStatus) photoStatus.textContent = 'Todas las fotografías se han eliminado de ' + subject + '.';
+      const status = document.getElementById('analyzeStatus');
+      if (status) status.textContent = 'Fotos eliminadas. Puedes iniciar una búsqueda nueva.';
     }
 
     function switchStudySubject(subject) {
