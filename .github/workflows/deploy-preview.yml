@@ -23,6 +23,42 @@ jobs:
     steps:
       - name: Checkout preview repository
         uses: actions/checkout@v4
+      - name: Set up Node.js for static validation
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate inline JavaScript and preview safeguards
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('Excelencia_4ESO.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
+          let checked = 0;
+          for (let i = 0; i < scripts.length; i++) {
+            const attrs = scripts[i][1] || '';
+            const source = scripts[i][2] || '';
+            if (/\\bsrc\\s*=/i.test(attrs) || !source.trim()) continue;
+            const type = attrs.match(/\\btype\\s*=\\s*["']?([^"'\\s>]+)/i)?.[1]?.toLowerCase();
+            if (type && !/(javascript|ecmascript|module)/.test(type)) continue;
+            new vm.Script(source, { filename: 'Excelencia_4ESO.html:inline-script-' + (i + 1) });
+            checked++;
+          }
+          if (!checked) throw new Error('No inline JavaScript found.');
+          if ((html.match(/functions\\.invoke\\('ai-study-preview'/g) || []).length !== 4) throw new Error('Expected four calls to ai-study-preview.');
+          if (html.includes("functions.invoke('ai-study'")) throw new Error('Preview must not call the production ai-study function.');
+          const syncStart = html.indexOf('async function syncNow(){');
+          const syncEnd = html.indexOf('function reviewLegacyScheduleRepairBackup()', syncStart);
+          const sync = html.slice(syncStart, syncEnd);
+          const guard = sync.indexOf('Sincronización remota desactivada en la vista previa');
+          const earlyReturn = sync.indexOf('return;', guard);
+          const remoteAccess = sync.indexOf("client.from('excelencia_profiles')");
+          if (syncStart < 0 || syncEnd < 0 || guard < 0 || earlyReturn < 0 || remoteAccess < 0 || earlyReturn > remoteAccess) {
+            throw new Error('Remote profile sync is not blocked before database access.');
+          }
+          if (!html.includes('Modo vista previa seguro')) throw new Error('Visible preview safety notice is missing.');
+          console.log('Validación correcta: ' + checked + ' bloque(s) inline; IA de preview aislada; sincronización remota bloqueada.');
+          NODE
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
