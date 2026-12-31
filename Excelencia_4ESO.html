@@ -492,6 +492,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     const studyDrafts = new Map();
     let activeStudyDraftKey = null;
     let imageImportInProgress = false;
+    let studyAnalysisInProgress = false;
 
     // Cada perfil mantiene claves propias: nunca copiar ni alinear horarios entre perfiles.
     function userKey(base) {
@@ -635,6 +636,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         remove.textContent = 'Quitar foto ' + (index + 1);
         remove.title = 'Quitar esta fotografía';
         remove.setAttribute('aria-label', 'Quitar fotografía ' + (index + 1) + ' de ' + subject);
+        remove.disabled = studyAnalysisInProgress;
         remove.className = 'w-full px-2 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm';
         remove.onclick = () => removeStudyPhoto(index);
         wrapper.appendChild(remove);
@@ -645,6 +647,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         clearAll.type = 'button';
         clearAll.textContent = 'Eliminar todas las fotos';
         clearAll.title = 'Eliminar todas las fotografías de esta asignatura';
+        clearAll.disabled = studyAnalysisInProgress;
         clearAll.className = 'self-start px-3 py-2 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 text-sm font-semibold';
         clearAll.onclick = clearStudyPhotos;
         preview.appendChild(clearAll);
@@ -1229,6 +1232,16 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       }
     }
 
+    function setStudyAnalysisLock(locked) {
+      studyAnalysisInProgress = locked;
+      const notesInput = document.getElementById('notesText');
+      if (notesInput) notesInput.disabled = locked;
+      document.querySelectorAll('#photoPreview button').forEach(button => {
+        button.disabled = locked;
+        button.classList.toggle('opacity-50', locked);
+      });
+    }
+
     async function analyzeNotes() {
       const subject=document.getElementById('subjectSelect').value,notesText=document.getElementById('notesText').value.trim();
       if(imageImportInProgress){document.getElementById('analyzeStatus').textContent='Espera a que termine la preparación de las fotografías.';return;}
@@ -1237,14 +1250,14 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const btn=document.getElementById('analyzeBtn'),status=document.getElementById('analyzeStatus');
       const subjectSelect=document.getElementById('subjectSelect'),userSelect=document.getElementById('userSelect'),photoInput=document.getElementById('photoInput');
       const submittedImages=selectedFilesBase64.slice(),submittedNotes=notesText,submittedProfile=currentUser;
-      btn.disabled=true;subjectSelect.disabled=true;userSelect.disabled=true;photoInput.disabled=true;btn.classList.add('opacity-60');status.textContent='Analizando '+subject+' y preparando cuatro preguntas…';
+      setStudyAnalysisLock(true);btn.disabled=true;subjectSelect.disabled=true;userSelect.disabled=true;photoInput.disabled=true;btn.classList.add('opacity-60');status.textContent='Analizando '+subject+' y preparando cuatro preguntas…';
       try{
         const {data:parsed,error}=await supabaseClient.functions.invoke('ai-study-preview',{body:{action:'analyze',profile:submittedProfile,subject,notes:submittedNotes,images:submittedImages.map(img=>({mimeType:img.mimeType,data:img.data}))}});
         if(error)throw new Error(await functionErrorMessage(error));if(!parsed||!parsed.resumen||!Array.isArray(parsed.preguntas)||parsed.preguntas.length!==4)throw new Error('La IA no devolvió un resumen y cuatro preguntas válidas.');
         if(currentUser!==submittedProfile||subjectSelect.value!==subject)throw new Error('El perfil o la asignatura cambiaron durante el análisis. El resultado no se ha guardado para evitar mezclar materias.');
         displayResult(subject,parsed);saveToArchive(subject,parsed);status.textContent='¡Listo! Resumen y examen de '+subject+' guardados en Camino al 10.';
       }catch(err){console.error(err);status.textContent='No se pudo analizar: '+(err.message||'comprueba la configuración de Supabase.');}
-      finally{btn.disabled=false;subjectSelect.disabled=false;userSelect.disabled=false;photoInput.disabled=false;btn.classList.remove('opacity-60');}
+      finally{setStudyAnalysisLock(false);btn.disabled=false;subjectSelect.disabled=false;userSelect.disabled=false;photoInput.disabled=false;btn.classList.remove('opacity-60');}
     }
 
     function displayResult(subject, parsed) {
