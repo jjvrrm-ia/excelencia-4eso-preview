@@ -609,23 +609,44 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       selectedFilesBase64 = draft.images.slice();
       const notes = document.getElementById('notesText');
       if (notes) notes.value = draft.notes;
-      const preview = document.getElementById('photoPreview');
-      if (preview) {
-        preview.replaceChildren();
-        selectedFilesBase64.forEach((image, index) => {
-          const wrapper = document.createElement('div');
-          wrapper.className = 'relative';
-          const img = document.createElement('img');
-          img.src = image.previewUrl;
-          img.alt = 'Foto de apuntes ' + (index + 1) + ' de ' + subject;
-          img.className = 'w-20 h-20 object-cover rounded-xl border border-slate-200 shadow-sm';
-          wrapper.appendChild(img);
-          preview.appendChild(wrapper);
-        });
-      }
+      renderStudyPhotoPreviews(subject);
       const status = document.getElementById('analyzeStatus');
       if (status) status.textContent = selectedFilesBase64.length ? selectedFilesBase64.length + ' fotografía(s) preparadas para ' + subject + '.' : '';
       document.getElementById('resultContainer')?.classList.add('hidden');
+    }
+
+    function renderStudyPhotoPreviews(subject) {
+      const preview = document.getElementById('photoPreview');
+      if (!preview) return;
+      preview.replaceChildren();
+      selectedFilesBase64.forEach((image, index) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'relative';
+        const img = document.createElement('img');
+        img.src = image.previewUrl;
+        img.alt = 'Foto de apuntes ' + (index + 1) + ' de ' + subject;
+        img.className = 'w-20 h-20 object-cover rounded-xl border border-slate-200 shadow-sm';
+        wrapper.appendChild(img);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.title = 'Quitar esta fotografía';
+        remove.setAttribute('aria-label', 'Quitar fotografía ' + (index + 1) + ' de ' + subject);
+        remove.className = 'absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-600 text-white font-bold shadow';
+        remove.onclick = () => removeStudyPhoto(index);
+        wrapper.appendChild(remove);
+        preview.appendChild(wrapper);
+      });
+    }
+
+    function removeStudyPhoto(index) {
+      if (!Number.isInteger(index) || index < 0 || index >= selectedFilesBase64.length) return;
+      selectedFilesBase64.splice(index, 1);
+      saveActiveStudyDraft();
+      const subject = document.getElementById('subjectSelect')?.value || '';
+      renderStudyPhotoPreviews(subject);
+      const status = document.getElementById('analyzeStatus');
+      if (status) status.textContent = selectedFilesBase64.length ? selectedFilesBase64.length + ' fotografía(s) preparadas para ' + subject + '.' : 'Fotografía eliminada. Puedes añadir otra.';
     }
 
     function switchStudySubject(subject) {
@@ -1146,14 +1167,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
             break;
           }
           selectedFilesBase64.push(image);
-          const wrapper = document.createElement('div');
-          wrapper.className = 'relative';
-          const img = document.createElement('img');
-          img.src = image.previewUrl;
-          img.alt = 'Foto de apuntes ' + selectedFilesBase64.length;
-          img.className = 'w-20 h-20 object-cover rounded-xl border border-slate-200 shadow-sm';
-          wrapper.appendChild(img);
-          container.appendChild(wrapper);
+          renderStudyPhotoPreviews(document.getElementById('subjectSelect')?.value || 'esta asignatura');
         } catch (error) {
           alert(error.message || 'No se pudo añadir una fotografía.');
         }
