@@ -1216,6 +1216,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const photoInput = document.getElementById('photoInput');
       const subjectAtStart = subjectSelect?.value || '';
       const profileAtStart = currentUser;
+      const importControls = [subjectSelect, userSelect, analyzeButton, photoInput].filter(Boolean);
+      const previousImportDisabled = importControls.map(control => control.disabled);
       const remaining = 10 - selectedFilesBase64.length;
       if (remaining <= 0) { alert('Ya has añadido las 10 fotografías permitidas para ' + subjectAtStart + '.'); return; }
       if (files.length > remaining) alert('Solo se añadirán las primeras ' + remaining + ' fotografías para completar el máximo de 10 de ' + subjectAtStart + '.');
@@ -1250,10 +1252,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         if (status && selectedFilesBase64.length) status.textContent = selectedFilesBase64.length + ' de 10 fotografías preparadas para ' + subjectAtStart + '.';
       } finally {
         imageImportInProgress = false;
-        if (subjectSelect) subjectSelect.disabled = false;
-        if (userSelect) userSelect.disabled = false;
-        if (analyzeButton) analyzeButton.disabled = false;
-        if (photoInput) photoInput.disabled = false;
+        importControls.forEach((control, index) => {
+          control.disabled = previousImportDisabled[index];
+        });
         saveActiveStudyDraft();
       }
     }
