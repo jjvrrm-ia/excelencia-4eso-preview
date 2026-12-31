@@ -603,10 +603,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
     function renderStudyDraft(subject) {
       const key = studyDraftKey(subject);
-      if (activeStudyDraftKey !== key) {
-        saveActiveStudyDraft();
-        activeStudyDraftKey = key;
-      }
+      // Guarda siempre el borrador visible antes de volver a pintar el espacio, incluso si sigue seleccionada la misma materia.
+      if (activeStudyDraftKey) saveActiveStudyDraft();
+      activeStudyDraftKey = key;
       const draft = studyDrafts.get(key) || { notes: '', images: [] };
       selectedFilesBase64 = draft.images.slice();
       const notes = document.getElementById('notesText');
