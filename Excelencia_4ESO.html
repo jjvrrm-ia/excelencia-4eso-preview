@@ -216,13 +216,14 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         <div class="grid md:grid-cols-2 gap-5">
           <div>
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Asignatura</label>
-            <select id="subjectSelect" onchange="renderSubjectWorkspace()" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942] outline-none"></select>
+            <select id="subjectSelect" onchange="switchStudySubject(this.value)" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942] outline-none"></select>
           </div>
           <div>
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Fotos de tus apuntes</label>
             <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="previewPhotos(event)"
               class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#0f2942]/10 file:text-[#0f2942] hover:file:bg-[#0f2942]/20 cursor-pointer" />
-            <p class="text-xs text-slate-500 mt-1">Puedes seleccionar hasta 10 fotos a la vez o añadirlas en varias selecciones.</p>
+            <p class="text-xs text-slate-500 mt-1">Puedes seleccionar hasta 10 fotos a la vez o añadirlas en varias selecciones. El texto «Ningún archivo seleccionado» del selector solo indica que el cuadro de archivos está vacío; las fotos añadidas se muestran debajo.</p>
+            <p id="photoSelectionStatus" class="text-xs font-semibold text-emerald-800 mt-1" aria-live="polite">Todavía no hay fotos añadidas a esta asignatura.</p>
           </div>
         </div>
 
@@ -487,6 +488,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     let exams = [];
     let archive = [];
     let selectedFilesBase64 = [];
+    // Borradores temporales aislados por perfil y asignatura. Las imágenes no se persisten en localStorage.
+    const studyDrafts = new Map();
+    let activeStudyDraftKey = null;
+    let imageImportInProgress = false;
 
     // Cada perfil mantiene claves propias: nunca copiar ni alinear horarios entre perfiles.
     function userKey(base) {
@@ -501,6 +506,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     }
 
     function switchUser(userName) {
+      saveActiveStudyDraft();
+      activeStudyDraftKey = null;
       currentUser = userName;
       localStorage.setItem('eso_active_user', currentUser);
       updateUserLabels();
@@ -586,11 +593,78 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     }
 
     // ======= CARPETAS DE APRENDIZAJE Y PREVISIÓN =======
+    function studyDraftKey(subject) { return currentUser + '::' + subject; }
+
+    function saveActiveStudyDraft() {
+      if (!activeStudyDraftKey) return;
+      const notes = document.getElementById('notesText');
+      studyDrafts.set(activeStudyDraftKey, { notes: notes ? notes.value : '', images: selectedFilesBase64.slice() });
+    }
+
+    function renderStudyDraft(subject) {
+      const key = studyDraftKey(subject);
+      // Guarda siempre el borrador visible antes de volver a pintar el espacio, incluso si sigue seleccionada la misma materia.
+      if (activeStudyDraftKey) saveActiveStudyDraft();
+      activeStudyDraftKey = key;
+      const draft = studyDrafts.get(key) || { notes: '', images: [] };
+      selectedFilesBase64 = draft.images.slice();
+      const notes = document.getElementById('notesText');
+      if (notes) notes.value = draft.notes;
+      renderStudyPhotoPreviews(subject);
+      const photoStatus = document.getElementById('photoSelectionStatus');
+      if (photoStatus) photoStatus.textContent = selectedFilesBase64.length ? selectedFilesBase64.length + ' de 10 fotografías añadidas a ' + subject + '.' : 'Todavía no hay fotos añadidas a esta asignatura.';
+      const status = document.getElementById('analyzeStatus');
+      if (status) status.textContent = selectedFilesBase64.length ? selectedFilesBase64.length + ' fotografía(s) preparadas para ' + subject + '.' : '';
+      document.getElementById('resultContainer')?.classList.add('hidden');
+    }
+
+    function renderStudyPhotoPreviews(subject) {
+      const preview = document.getElementById('photoPreview');
+      if (!preview) return;
+      preview.replaceChildren();
+      selectedFilesBase64.forEach((image, index) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'relative';
+        const img = document.createElement('img');
+        img.src = image.previewUrl;
+        img.alt = 'Foto de apuntes ' + (index + 1) + ' de ' + subject;
+        img.className = 'w-20 h-20 object-cover rounded-xl border border-slate-200 shadow-sm';
+        wrapper.appendChild(img);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.title = 'Quitar esta fotografía';
+        remove.setAttribute('aria-label', 'Quitar fotografía ' + (index + 1) + ' de ' + subject);
+        remove.className = 'absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-600 text-white font-bold shadow';
+        remove.onclick = () => removeStudyPhoto(index);
+        wrapper.appendChild(remove);
+        preview.appendChild(wrapper);
+      });
+    }
+
+    function removeStudyPhoto(index) {
+      if (!Number.isInteger(index) || index < 0 || index >= selectedFilesBase64.length) return;
+      selectedFilesBase64.splice(index, 1);
+      saveActiveStudyDraft();
+      const subject = document.getElementById('subjectSelect')?.value || '';
+      renderStudyPhotoPreviews(subject);
+      const photoStatus = document.getElementById('photoSelectionStatus');
+      if (photoStatus) photoStatus.textContent = selectedFilesBase64.length ? selectedFilesBase64.length + ' de 10 fotografías añadidas a ' + subject + '.' : 'Todavía no hay fotos añadidas a esta asignatura.';
+      const status = document.getElementById('analyzeStatus');
+      if (status) status.textContent = selectedFilesBase64.length ? selectedFilesBase64.length + ' fotografía(s) preparadas para ' + subject + '.' : 'Fotografía eliminada. Puedes añadir otra.';
+    }
+
+    function switchStudySubject(subject) {
+      renderStudyDraft(subject);
+      renderSubjectWorkspace();
+    }
+
     function renderSubjectWorkspace() {
+      const subject = document.getElementById('subjectSelect')?.value || '';
+      if (subject) renderStudyDraft(subject);
       const host = document.getElementById('subjectWorkspace');
       const select = document.getElementById('subjectSelect');
       if (!host || !select) return;
-      const subject = select.value || '';
       host.innerHTML = `
         <div class="grid sm:grid-cols-2 gap-3">
           <button type="button" onclick="openLearningFolder('essential')" class="text-left rounded-2xl border border-emerald-200 bg-emerald-50 p-4 hover:bg-emerald-100 transition-colors">
@@ -1083,46 +1157,71 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     async function addImageFiles(fileList) {
       const files = Array.from(fileList || []).filter(file => file.type.startsWith('image/'));
       if (!files.length) return;
+      if (imageImportInProgress) { alert('Ya se están preparando fotografías. Espera a que termine el proceso.'); return; }
+      const subjectSelect = document.getElementById('subjectSelect');
+      const userSelect = document.getElementById('userSelect');
+      const analyzeButton = document.getElementById('analyzeBtn');
+      const photoInput = document.getElementById('photoInput');
+      const subjectAtStart = subjectSelect?.value || '';
+      const profileAtStart = currentUser;
       const remaining = 10 - selectedFilesBase64.length;
-      if (remaining <= 0) { alert('Ya has añadido las 10 fotografías permitidas.'); return; }
-      if (files.length > remaining) alert('Solo se añadirán las primeras ' + remaining + ' fotografías para completar el máximo de 10.');
-      const container = document.getElementById('photoPreview');
+      if (remaining <= 0) { alert('Ya has añadido las 10 fotografías permitidas para ' + subjectAtStart + '.'); return; }
+      if (files.length > remaining) alert('Solo se añadirán las primeras ' + remaining + ' fotografías para completar el máximo de 10 de ' + subjectAtStart + '.');
+      imageImportInProgress = true;
+      if (subjectSelect) subjectSelect.disabled = true;
+      if (userSelect) userSelect.disabled = true;
+      if (analyzeButton) analyzeButton.disabled = true;
+      if (photoInput) photoInput.disabled = true;
       const status = document.getElementById('analyzeStatus');
-      for (const file of files.slice(0, remaining)) {
-        try {
-          const image = await optimizeNoteImage(file);
-          const totalSize = selectedFilesBase64.reduce((sum, item) => sum + item.data.length, 0) + image.data.length;
-          if (totalSize > 15000000) {
-            alert('El conjunto supera el límite seguro de tamaño. Reduce el número de fotos.');
-            break;
+      if (status) status.textContent = 'Preparando fotografías de ' + subjectAtStart + '…';
+      try {
+        for (const file of files.slice(0, remaining)) {
+          try {
+            const image = await optimizeNoteImage(file);
+            if (currentUser !== profileAtStart || subjectSelect?.value !== subjectAtStart) {
+              if (status) status.textContent = 'Importación cancelada porque cambió el perfil o la asignatura. No se han añadido fotos a otra materia.';
+              break;
+            }
+            const totalSize = selectedFilesBase64.reduce((sum, item) => sum + item.data.length, 0) + image.data.length;
+            if (totalSize > 15000000) {
+              alert('El conjunto supera el límite seguro de tamaño. Reduce el número de fotos.');
+              break;
+            }
+            selectedFilesBase64.push(image);
+            renderStudyPhotoPreviews(subjectAtStart);
+            const photoStatus = document.getElementById('photoSelectionStatus');
+            if (photoStatus) photoStatus.textContent = selectedFilesBase64.length + ' de 10 fotografías añadidas a ' + subjectAtStart + '.';
+          } catch (error) {
+            alert(error.message || 'No se pudo añadir una fotografía.');
           }
-          selectedFilesBase64.push(image);
-          const wrapper = document.createElement('div');
-          wrapper.className = 'relative';
-          const img = document.createElement('img');
-          img.src = image.previewUrl;
-          img.alt = 'Foto de apuntes ' + selectedFilesBase64.length;
-          img.className = 'w-20 h-20 object-cover rounded-xl border border-slate-200 shadow-sm';
-          wrapper.appendChild(img);
-          container.appendChild(wrapper);
-        } catch (error) {
-          alert(error.message || 'No se pudo añadir una fotografía.');
         }
+        if (status && selectedFilesBase64.length) status.textContent = selectedFilesBase64.length + ' de 10 fotografías preparadas para ' + subjectAtStart + '.';
+      } finally {
+        imageImportInProgress = false;
+        if (subjectSelect) subjectSelect.disabled = false;
+        if (userSelect) userSelect.disabled = false;
+        if (analyzeButton) analyzeButton.disabled = false;
+        if (photoInput) photoInput.disabled = false;
+        saveActiveStudyDraft();
       }
-      if (status && selectedFilesBase64.length) status.textContent = selectedFilesBase64.length + ' de 10 fotografías preparadas.';
     }
 
     async function analyzeNotes() {
       const subject=document.getElementById('subjectSelect').value,notesText=document.getElementById('notesText').value.trim();
+      if(imageImportInProgress){document.getElementById('analyzeStatus').textContent='Espera a que termine la preparación de las fotografías.';return;}
       if(!selectedFilesBase64.length&&!notesText){alert('Sube al menos una foto de tus apuntes o escribe el tema visto en clase.');return;}
       if(!supabaseClient||!cloudUser){document.getElementById('analyzeStatus').textContent='Configura Supabase e inicia sesión en la pestaña Nube e IA.';switchTab('nube');return;}
-      const btn=document.getElementById('analyzeBtn'),status=document.getElementById('analyzeStatus');btn.disabled=true;btn.classList.add('opacity-60');status.textContent='Analizando las fotografías y preparando cuatro preguntas…';
+      const btn=document.getElementById('analyzeBtn'),status=document.getElementById('analyzeStatus');
+      const subjectSelect=document.getElementById('subjectSelect'),userSelect=document.getElementById('userSelect'),photoInput=document.getElementById('photoInput');
+      const submittedImages=selectedFilesBase64.slice(),submittedNotes=notesText,submittedProfile=currentUser;
+      btn.disabled=true;subjectSelect.disabled=true;userSelect.disabled=true;photoInput.disabled=true;btn.classList.add('opacity-60');status.textContent='Analizando '+subject+' y preparando cuatro preguntas…';
       try{
-        const {data:parsed,error}=await supabaseClient.functions.invoke('ai-study-preview',{body:{action:'analyze',profile:currentUser,subject,notes:notesText,images:selectedFilesBase64.map(img=>({mimeType:img.mimeType,data:img.data}))}});
+        const {data:parsed,error}=await supabaseClient.functions.invoke('ai-study-preview',{body:{action:'analyze',profile:submittedProfile,subject,notes:submittedNotes,images:submittedImages.map(img=>({mimeType:img.mimeType,data:img.data}))}});
         if(error)throw new Error(await functionErrorMessage(error));if(!parsed||!parsed.resumen||!Array.isArray(parsed.preguntas)||parsed.preguntas.length!==4)throw new Error('La IA no devolvió un resumen y cuatro preguntas válidas.');
-        displayResult(subject,parsed);saveToArchive(subject,parsed);status.textContent='¡Listo! Resumen y examen guardados en Camino al 10.';
+        if(currentUser!==submittedProfile||subjectSelect.value!==subject)throw new Error('El perfil o la asignatura cambiaron durante el análisis. El resultado no se ha guardado para evitar mezclar materias.');
+        displayResult(subject,parsed);saveToArchive(subject,parsed);status.textContent='¡Listo! Resumen y examen de '+subject+' guardados en Camino al 10.';
       }catch(err){console.error(err);status.textContent='No se pudo analizar: '+(err.message||'comprueba la configuración de Supabase.');}
-      finally{btn.disabled=false;btn.classList.remove('opacity-60');}
+      finally{btn.disabled=false;subjectSelect.disabled=false;userSelect.disabled=false;photoInput.disabled=false;btn.classList.remove('opacity-60');}
     }
 
     function displayResult(subject, parsed) {

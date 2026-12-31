@@ -1,0 +1,63 @@
+name: Validate subject-isolated study drafts
+
+on:
+  push:
+    branches: ["fix/isolated-subject-study-drafts"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate JavaScript and subject isolation safeguards
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('Excelencia_4ESO.html', 'utf8');
+          const parts = html.split('<script').slice(1);
+          let checked = 0;
+          for (let i = 0; i < parts.length; i++) {
+            const part = parts[i];
+            const close = part.indexOf('</script>');
+            const open = part.indexOf('>');
+            if (close < 0 || open < 0 || open > close) continue;
+            const attrs = part.slice(0, open);
+            const source = part.slice(open + 1, close);
+            if (attrs.includes('src=') || !source.trim()) continue;
+            new vm.Script(source, { filename: 'Excelencia_4ESO.html:inline-script-' + (i + 1) });
+            checked++;
+          }
+          if (!checked) throw new Error('No inline JavaScript found.');
+          const checks = [
+            ['onchange="switchStudySubject(this.value)"', 'subject change handler'],
+            ['const studyDrafts = new Map()', 'in-memory draft map'],
+            ['if (activeStudyDraftKey) saveActiveStudyDraft()', 'save-before-render even when the same subject remains selected'],
+            ["return currentUser + '::' + subject", 'profile and subject scoped key'],
+            ['selectedFilesBase64 = draft.images.slice()', 'image restoration'],
+            ['notes.value = draft.notes', 'text restoration'],
+            ['function removeStudyPhoto(index)', 'individual image removal'],
+            ['subjectSelect.disabled=true', 'subject lock during analysis'],
+            ['currentUser!==submittedProfile||subjectSelect.value!==subject', 'stale response rejection'],
+            ['saveToArchive(subject,parsed)', 'archive subject binding'],
+            ['id="photoSelectionStatus"', 'visible per-subject photo count'],
+            ['const subjectAtStart = subjectSelect?.value ||', 'photo import captures the original subject'],
+            ['const profileAtStart = currentUser', 'photo import captures the original profile'],
+            ['if (currentUser !== profileAtStart || subjectSelect?.value !== subjectAtStart)', 'photo import rejects a changed profile or subject'],
+            ['if(imageImportInProgress)', 'analysis waits for image import'],
+            ['photoInput.disabled=true', 'image input is locked during analysis']
+          ];
+          for (const [needle, name] of checks) if (!html.includes(needle)) throw new Error('Missing safeguard: ' + name);
+          if (html.includes("localStorage.setItem('selectedFilesBase64'") || html.includes("localStorage.setItem('previewUrl'")) {
+            throw new Error('Image data must not be persisted in localStorage.');
+          }
+          console.log('PASS: ' + checked + ' inline script(s) parse; all ' + checks.length + ' subject-isolation safeguards found.');
+          NODE
