@@ -1,0 +1,52 @@
+name: Validate subject-isolated study drafts
+
+on:
+  push:
+    branches: ["fix/isolated-subject-study-drafts"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate JavaScript and subject isolation safeguards
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('Excelencia_4ESO.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
+          let checked = 0;
+          for (let i = 0; i < scripts.length; i++) {
+            const attrs = scripts[i][1] || '';
+            const source = scripts[i][2] || '';
+            if (/\\bsrc\\s*=/i.test(attrs) || !source.trim()) continue;
+            const type = attrs.match(/\\btype\\s*=\\s*["']?([^"'\\s>]+)/i)?.[1]?.toLowerCase();
+            if (type && !/(javascript|ecmascript|module)/.test(type)) continue;
+            new vm.Script(source, { filename: 'Excelencia_4ESO.html:inline-script-' + (i + 1) });
+            checked++;
+          }
+          if (!checked) throw new Error('No inline JavaScript found.');
+          const checks = [
+            [/id="subjectSelect" onchange="switchStudySubject\\(this\\.value\\)"/, 'subject change handler'],
+            [/const studyDrafts = new Map\\(\\)/, 'in-memory draft map'],
+            [/return currentUser \\+ '::' \\+ subject/, 'profile and subject scoped key'],
+            [/selectedFilesBase64 = draft\\.images\\.slice\\(\\)/, 'image restoration'],
+            [/notes\\.value = draft\\.notes/, 'text restoration'],
+            [/function removeStudyPhoto\\(index\\)/, 'individual image removal'],
+            [/subjectSelect\\.disabled=true/, 'subject lock during analysis'],
+            [/currentUser!==submittedProfile\\|\\|subjectSelect\\.value!==subject/, 'stale response rejection'],
+            [/saveToArchive\\(subject,parsed\\)/, 'archive subject binding']
+          ];
+          for (const [pattern, name] of checks) if (!pattern.test(html)) throw new Error('Missing safeguard: ' + name);
+          if (/localStorage\\.setItem\\([^\\n]*(?:selectedFilesBase64|previewUrl)/.test(html)) throw new Error('Image data must not be persisted in localStorage.');
+          console.log('PASS: ' + checked + ' inline script(s) parse; all ' + checks.length + ' subject-isolation safeguards found.');
+          NODE
