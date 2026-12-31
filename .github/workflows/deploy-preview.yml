@@ -33,19 +33,19 @@ jobs:
           const fs = require('node:fs');
           const vm = require('node:vm');
           const html = fs.readFileSync('Excelencia_4ESO.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
           let checked = 0;
           for (let i = 0; i < scripts.length; i++) {
             const attrs = scripts[i][1] || '';
             const source = scripts[i][2] || '';
-            if (/\\bsrc\\s*=/i.test(attrs) || !source.trim()) continue;
-            const type = attrs.match(/\\btype\\s*=\\s*["']?([^"'\\s>]+)/i)?.[1]?.toLowerCase();
+            if (/\bsrc\s*=/i.test(attrs) || !source.trim()) continue;
+            const type = attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i)?.[1]?.toLowerCase();
             if (type && !/(javascript|ecmascript|module)/.test(type)) continue;
             new vm.Script(source, { filename: 'Excelencia_4ESO.html:inline-script-' + (i + 1) });
             checked++;
           }
           if (!checked) throw new Error('No inline JavaScript found.');
-          if ((html.match(/functions\\.invoke\\('ai-study-preview'/g) || []).length !== 4) throw new Error('Expected four calls to ai-study-preview.');
+          if ((html.match(/functions\.invoke\('ai-study-preview'/g) || []).length !== 4) throw new Error('Expected four calls to ai-study-preview.');
           if (html.includes("functions.invoke('ai-study'")) throw new Error('Preview must not call the production ai-study function.');
           const syncStart = html.indexOf('async function syncNow(){');
           const syncEnd = html.indexOf('function reviewLegacyScheduleRepairBackup()', syncStart);
