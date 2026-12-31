@@ -111,5 +111,32 @@ jobs:
           ];
           for (const [needle, name] of pwaCacheChecks) if (!serviceWorker.includes(needle)) throw new Error('PWA cache isolation: ' + name + '.');
           if (serviceWorker.includes("key.startsWith('excelencia-pwa-')")) throw new Error('PWA cache cleanup must not delete caches owned by other apps.');
-          console.log('PASS: ' + checked + ' inline script(s) parse; ' + (checks.length + analysisChecks.length + previewChecks.length + pwaCacheChecks.length + 2) + ' safeguards found.');
+          const serviceWorkerHandlers = {};
+          const deletedCaches = [];
+          const cacheKeys = ['excelencia-preview-pwa-v3-9', 'excelencia-preview-pwa-v3-10', 'excelencia-pwa-v3-10', 'another-app-cache'];
+          const serviceWorkerSelf = {
+            addEventListener: (name, handler) => { serviceWorkerHandlers[name] = handler; },
+            skipWaiting: () => Promise.resolve(),
+            clients: { claim: () => Promise.resolve() }
+          };
+          vm.runInNewContext(serviceWorker, {
+            self: serviceWorkerSelf,
+            caches: {
+              keys: async () => cacheKeys,
+              delete: async key => { deletedCaches.push(key); return true; }
+            },
+            Promise
+          });
+          let activationPromise;
+          serviceWorkerHandlers.activate({ waitUntil: promise => { activationPromise = promise; } });
+          if (!activationPromise) throw new Error('Service Worker activation did not register its cleanup promise.');
+          activationPromise.then(() => {
+            if (deletedCaches.length !== 1 || deletedCaches[0] !== 'excelencia-preview-pwa-v3-9') {
+              throw new Error('PWA activation deleted a cache outside its own namespace: ' + deletedCaches.join(', '));
+            }
+            console.log('PASS: ' + checked + ' inline script(s) parse; ' + (checks.length + analysisChecks.length + previewChecks.length + pwaCacheChecks.length + 3) + ' safeguards found, including isolated PWA cache cleanup simulation.');
+          }).catch(error => {
+            console.error(error);
+            process.exitCode = 1;
+          });
           NODE
