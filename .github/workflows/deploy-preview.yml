@@ -64,9 +64,9 @@ jobs:
             [/selectedFilesBase64 = draft\.images\.slice\(\)/, 'subject image drafts must be restored'],
             [/notes\.value = draft\.notes/, 'subject text drafts must be restored'],
             [/function removeStudyPhoto\(index\)/, 'individual photo removal must be available'],
-            [/textContent = 'Quitar foto ' \\+ \\(index \\+ 1\\)/, 'individual photo removal must be visibly labelled'],
-            [/function clearStudyPhotos\\(\\)/, 'clear-all photo action must be available'],
-            [/textContent = 'Eliminar todas las fotos'/, 'clear-all photo action must be visibly labelled'],
+          if (!html.includes("remove.textContent = 'Quitar foto ' + (index + 1)")) throw new Error('Individual photo removal control must be visibly labelled.');
+          if (!html.includes('function clearStudyPhotos()')) throw new Error('Clear-all photo action must be available.');
+          if (!html.includes("clearAll.textContent = 'Eliminar todas las fotos'")) throw new Error('Clear-all photo action must be visibly labelled.');
             [/subjectSelect\.disabled=true/, 'subject must be locked during analysis'],
             [/currentUser!==submittedProfile\|\|subjectSelect\.value!==subject/, 'stale results must be rejected'],
             [/saveToArchive\(subject,parsed\)/, 'archive entry must use submitted subject']
