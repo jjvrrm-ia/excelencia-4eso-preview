@@ -1276,6 +1276,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const btn=document.getElementById('analyzeBtn'),status=document.getElementById('analyzeStatus');
       const subjectSelect=document.getElementById('subjectSelect'),userSelect=document.getElementById('userSelect'),photoInput=document.getElementById('photoInput');
       const submittedImages=selectedFilesBase64.slice(),submittedNotes=notesText,submittedProfile=currentUser;
+      const lockedControls=[btn,subjectSelect,userSelect,photoInput,document.getElementById('notesText'),...Array.from(document.querySelectorAll('#photoPreview button'))].filter(Boolean);
+      const previousControlStates=lockedControls.map(control=>({disabled:control.disabled,opacity50:control.classList.contains('opacity-50')}));
+      const previousAnalyzeOpacity=btn.classList.contains('opacity-60');
       setStudyAnalysisLock(true);btn.disabled=true;subjectSelect.disabled=true;userSelect.disabled=true;photoInput.disabled=true;btn.classList.add('opacity-60');status.textContent='Analizando '+subject+' y preparando cuatro preguntas…';
       try{
         const {data:parsed,error}=await supabaseClient.functions.invoke('ai-study-preview',{body:{action:'analyze',profile:submittedProfile,subject,notes:submittedNotes,images:submittedImages.map(img=>({mimeType:img.mimeType,data:img.data}))}});
@@ -1283,7 +1286,14 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         if(currentUser!==submittedProfile||subjectSelect.value!==subject)throw new Error('El perfil o la asignatura cambiaron durante el análisis. El resultado no se ha guardado para evitar mezclar materias.');
         displayResult(subject,parsed);saveToArchive(subject,parsed);status.textContent='¡Listo! Resumen y examen de '+subject+' guardados en Camino al 10.';
       }catch(err){console.error(err);status.textContent='No se pudo analizar: '+(err.message||'comprueba la configuración de Supabase.');}
-      finally{setStudyAnalysisLock(false);btn.disabled=false;subjectSelect.disabled=false;userSelect.disabled=false;photoInput.disabled=false;btn.classList.remove('opacity-60');}
+      finally{
+        setStudyAnalysisLock(false);
+        lockedControls.forEach((control,index)=>{
+          control.disabled=previousControlStates[index].disabled;
+          control.classList.toggle('opacity-50',previousControlStates[index].opacity50);
+        });
+        btn.classList.toggle('opacity-60',previousAnalyzeOpacity);
+      }
     }
 
     function displayResult(subject, parsed) {
