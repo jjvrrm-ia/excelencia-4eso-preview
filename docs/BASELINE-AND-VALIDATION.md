@@ -49,3 +49,9 @@ Keep the validated preview baseline separate from ongoing development. This docu
 - Preserve the exact prior application commit and separately assess data backup/restore requirements.
 - Promotion to the stable app requires explicit user authorization.
 - If a candidate fails, stop promotion; keep the prior stable version and investigate on a separate branch.
+
+## Additional development hardening
+- On 2026-12-31, static review found that `analyzeNotes()` unconditionally re-enabled controls in `finally`. This could overwrite a pre-existing disabled/visual state if analysis was entered from another UI state.
+- Development branch now captures the prior disabled and opacity states of the analysis button, profile/subject controls, photo input, notes field, and photo-removal buttons, then restores those exact states in `finally`.
+- Added CI static checks for capture and restoration. This is a development-only hardening change; it has not been merged into the preview's deployed `main` or any stable/production repository.
+- Automated validation run for the code-only commit: 53012631802, success. The validation run for the follow-up workflow-check commit is 53012643559 and must also complete successfully before treating the added checks as verified.
