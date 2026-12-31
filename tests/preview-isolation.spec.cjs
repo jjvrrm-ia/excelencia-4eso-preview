@@ -60,7 +60,7 @@ async function openApp(page) {
     };
   });
 
-  await page.route(/^https?:\\/\\//, async route => {
+  await page.route('https://**/*', async route => {
     if (route.request().url().startsWith('http://127.0.0.1:4173/')) return route.continue();
     return route.fulfill({ status: 200, contentType: 'text/plain', body: '' });
   });
