@@ -58,15 +58,15 @@ jobs:
           }
           if (!html.includes('Modo vista previa seguro')) throw new Error('Visible preview safety notice is missing.');
           const draftChecks = [
-            [/id="subjectSelect" onchange="switchStudySubject\\(this\\.value\\)"/, 'subject selector must save and load drafts'],
-            [/const studyDrafts = new Map\\(\\)/, 'drafts must be isolated in a session map'],
-            [/return currentUser \\+ '::' \\+ subject/, 'draft key must include profile and subject'],
-            [/selectedFilesBase64 = draft\\.images\\.slice\\(\\)/, 'subject image drafts must be restored'],
-            [/notes\\.value = draft\\.notes/, 'subject text drafts must be restored'],
-            [/function removeStudyPhoto\\(index\\)/, 'individual photo removal must be available'],
-            [/subjectSelect\\.disabled=true/, 'subject must be locked during analysis'],
-            [/currentUser!==submittedProfile\\|\\|subjectSelect\\.value!==subject/, 'stale results must be rejected'],
-            [/saveToArchive\\(subject,parsed\\)/, 'archive entry must use submitted subject']
+            [/id="subjectSelect" onchange="switchStudySubject\(this\.value\)"/, 'subject selector must save and load drafts'],
+            [/const studyDrafts = new Map\(\)/, 'drafts must be isolated in a session map'],
+            [/return currentUser \+ '::' \+ subject/, 'draft key must include profile and subject'],
+            [/selectedFilesBase64 = draft\.images\.slice\(\)/, 'subject image drafts must be restored'],
+            [/notes\.value = draft\.notes/, 'subject text drafts must be restored'],
+            [/function removeStudyPhoto\(index\)/, 'individual photo removal must be available'],
+            [/subjectSelect\.disabled=true/, 'subject must be locked during analysis'],
+            [/currentUser!==submittedProfile\|\|subjectSelect\.value!==subject/, 'stale results must be rejected'],
+            [/saveToArchive\(subject,parsed\)/, 'archive entry must use submitted subject']
           ];
           for (const [pattern, message] of draftChecks) if (!pattern.test(html)) throw new Error('Subject isolation: ' + message + '.');
           if (!html.includes("remove.textContent = 'Quitar foto ' + (index + 1)")) throw new Error('Individual photo removal control must be visibly labelled.');
