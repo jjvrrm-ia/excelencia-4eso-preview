@@ -92,6 +92,7 @@ test('aisla borradores por asignatura y perfil', async ({ page }) => {
 
 test('permite quitar fotos y bloquea los controles durante el análisis', async ({ page }) => {
   await openApp(page);
+  await page.locator('#subjectSelect').selectOption('Matemáticas B');
   await page.locator('#notesText').fill('Apuntes simulados para análisis.');
 
   await page.evaluate(() => {
