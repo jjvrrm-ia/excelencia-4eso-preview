@@ -108,8 +108,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           <i data-lucide="download" class="w-4 h-4"></i>
           <span>Instalar app</span>
         </button>
-        <button id="previousVersionBtn" onclick="openPreviousVersion()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#102b46] bg-slate-100 border border-slate-300 hover:bg-slate-200 shadow-sm transition-all">
-          <i data-lucide="history" class="w-4 h-4"></i><span>Versión anterior</span>
+        <button id="previousVersionBtn" type="button" disabled aria-disabled="true" title="La versión anterior no está incluida en la vista previa." class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-500 bg-slate-100 border border-slate-300 opacity-60 cursor-not-allowed">
+          <i data-lucide="history" class="w-4 h-4"></i><span>Versión anterior (solo estable)</span>
         </button>
         <button id="updateAppBtn" onclick="openUpdateModal()"
           class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white gold-gradient hover:opacity-95 shadow-sm transition-all">
@@ -386,8 +386,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           <span class="text-xs font-semibold text-[#102b46]">Elegir archivo</span>
           <input type="file" accept="application/json,.json" class="hidden" onchange="restoreDataBackup(this.files[0]); this.value='';">
         </label>
-        <button onclick="openPreviousVersion()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-left transition-colors">
-          <span><span class="block font-semibold text-sm text-[#0f2946]">5. Abrir VERSIÓN ANTERIOR</span><span class="block text-xs text-slate-600 mt-1">Abre la copia anterior; sus cambios quedan locales y se sincronizan desde la versión actual.</span></span>
+        <button type="button" disabled aria-disabled="true" title="La versión anterior no está incluida en la vista previa." class="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-300 bg-slate-100 opacity-60 cursor-not-allowed text-left">
+          <span><span class="block font-semibold text-sm text-slate-600">5. Versión anterior no disponible en la vista previa</span><span class="block text-xs text-slate-500 mt-1">Se desactiva para evitar abrir una copia antigua sin las salvaguardas de este entorno.</span></span>
           <i data-lucide="history" class="w-5 h-5 text-slate-600 shrink-0"></i>
         </button>
         <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
@@ -879,10 +879,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     let appServiceWorkerRegistration = null;
     let manualUpdateRequested = false;
 
-    function openPreviousVersion() {
-      if (!confirm('Se abrirá la copia de la versión anterior de EXCELENCIA. Tus datos actuales no se borrarán. ¿Continuar?')) return;
-      window.location.href = './Excelencia_4ESO_anterior.html';
-    }
 
     function collectDataBackup() {
       const data = {};
