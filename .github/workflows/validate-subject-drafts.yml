@@ -40,6 +40,7 @@ jobs:
           const checks = [
             ['onchange="switchStudySubject(this.value)"', 'subject change handler'],
             ['const studyDrafts = new Map()', 'in-memory draft map'],
+            ['if (activeStudyDraftKey) saveActiveStudyDraft()', 'save-before-render even when the same subject remains selected'],
             ["return currentUser + '::' + subject", 'profile and subject scoped key'],
             ['selectedFilesBase64 = draft.images.slice()', 'image restoration'],
             ['notes.value = draft.notes', 'text restoration'],
