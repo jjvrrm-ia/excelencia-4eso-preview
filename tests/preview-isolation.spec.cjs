@@ -1,0 +1,163 @@
+const { test, expect } = require('@playwright/test');
+
+async function openApp(page) {
+  await page.addInitScript(() => {
+    window.lucide = { createIcons: () => {} };
+    window.__mockCalls = [];
+    window.__analysisMode = 'success';
+    window.supabase = {
+      createClient: () => ({
+        auth: {
+          onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+          getSession: async () => ({
+            data: { session: { user: { id: 'isolated-browser-test', email: 'test@example.invalid' } } }
+          }),
+          signOut: async () => ({ error: null })
+        },
+        functions: {
+          invoke: async (name, options) => {
+            const body = options?.body || {};
+            window.__mockCalls.push({ name, body });
+            if (body.action === 'analyze') {
+              return await new Promise(resolve => {
+                window.__resolveAnalysis = () => {
+                  if (window.__analysisMode === 'error') {
+                    resolve({ data: null, error: { message: 'Fallo simulado de navegador' } });
+                    return;
+                  }
+                  resolve({
+                    data: {
+                      resumen: 'Resumen simulado de prueba aislada.',
+                      preguntas: Array.from({ length: 4 }, (_, index) => ({
+                        pregunta: 'Pregunta simulada ' + (index + 1),
+                        rubrica: 'Criterio simulado ' + (index + 1)
+                      }))
+                    },
+                    error: null
+                  });
+                };
+              });
+            }
+            if (body.action === 'search') {
+              return {
+                data: {
+                  answer: JSON.stringify({
+                    forecast: 'Previsión simulada para pruebas.',
+                    sourceLevel: 'Prueba automatizada',
+                    prerequisites: ['Repaso simulado'],
+                    essential: ['Concepto esencial simulado'],
+                    plus: ['Ampliación simulada'],
+                    plan: ['Paso de prueba']
+                  })
+                },
+                error: null
+              };
+            }
+            return { data: { answer: 'Respuesta simulada' }, error: null };
+          }
+        }
+      })
+    };
+  });
+
+  await page.route(/^https?:\\/\\//, async route => {
+    if (route.request().url().startsWith('http://127.0.0.1:4173/')) return route.continue();
+    return route.fulfill({ status: 200, contentType: 'text/plain', body: '' });
+  });
+
+  await page.goto('/Excelencia_4ESO.html');
+  await expect(page.locator('#cloudStatus')).toContainText('Conectada');
+  await expect(page.locator('#subjectSelect option').first()).toHaveCount(1);
+}
+
+test('aisla borradores por asignatura y perfil', async ({ page }) => {
+  await openApp(page);
+
+  await page.locator('#subjectSelect').selectOption('Matemáticas B');
+  await page.locator('#notesText').fill('Notas privadas de Matemáticas B');
+  await page.locator('#subjectSelect').selectOption('Física y Química');
+  await expect(page.locator('#notesText')).toHaveValue('');
+
+  await page.locator('#notesText').fill('Notas distintas de Física y Química');
+  await page.locator('#subjectSelect').selectOption('Matemáticas B');
+  await expect(page.locator('#notesText')).toHaveValue('Notas privadas de Matemáticas B');
+
+  await page.locator('#userSelect').selectOption('SOFÍA RECIO');
+  await expect(page.locator('#notesText')).toHaveValue('');
+  await page.locator('#notesText').fill('Borrador de prueba de Sofía');
+  await page.locator('#userSelect').selectOption('GEMA RECIO');
+  await page.locator('#subjectSelect').selectOption('Matemáticas B');
+  await expect(page.locator('#notesText')).toHaveValue('Notas privadas de Matemáticas B');
+});
+
+test('permite quitar fotos y bloquea los controles durante el análisis', async ({ page }) => {
+  await openApp(page);
+  await page.locator('#notesText').fill('Apuntes simulados para análisis.');
+
+  await page.evaluate(() => {
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
+    selectedFilesBase64 = [
+      { mimeType: 'image/png', data: 'c2ltdWxhZG8=', previewUrl: png },
+      { mimeType: 'image/png', data: 'c2ltdWxhZG8y', previewUrl: png }
+    ];
+    renderStudyPhotoPreviews(document.getElementById('subjectSelect').value);
+  });
+  await expect(page.locator('#photoPreview button', { hasText: 'Quitar foto' })).toHaveCount(2);
+  await page.getByRole('button', { name: 'Quitar foto 1' }).click();
+  await expect(page.locator('#photoPreview button', { hasText: 'Quitar foto' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Eliminar todas las fotos' }).click();
+  await expect(page.locator('#photoPreview button')).toHaveCount(0);
+
+  await page.evaluate(() => {
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
+    selectedFilesBase64 = [{ mimeType: 'image/png', data: 'c2ltdWxhZG8=', previewUrl: png }];
+    renderStudyPhotoPreviews(document.getElementById('subjectSelect').value);
+  });
+
+  await page.locator('#analyzeBtn').click();
+  await page.waitForFunction(() => typeof window.__resolveAnalysis === 'function');
+  await expect(page.locator('#notesText')).toBeDisabled();
+  await expect(page.locator('#subjectSelect')).toBeDisabled();
+  await expect(page.locator('#userSelect')).toBeDisabled();
+  await expect(page.locator('#photoInput')).toBeDisabled();
+  await expect(page.locator('#photoPreview button')).toHaveCount(2);
+  for (const button of await page.locator('#photoPreview button').all()) await expect(button).toBeDisabled();
+
+  await page.evaluate(() => window.__resolveAnalysis());
+  await expect(page.locator('#analyzeStatus')).toContainText('guardados');
+  await expect(page.locator('#notesText')).toBeEnabled();
+  await expect(page.locator('#subjectSelect')).toBeEnabled();
+  await expect(page.locator('#userSelect')).toBeEnabled();
+  await expect(page.locator('#photoInput')).toBeEnabled();
+  await expect(page.locator('#resultSubjectBadge')).toContainText('Matemáticas B');
+  await expect(page.locator('#questionsList > div')).toHaveCount(4);
+});
+
+test('restaura los estados previos de controles cuando el análisis falla', async ({ page }) => {
+  await openApp(page);
+  await page.locator('#notesText').fill('Contenido de prueba para error.');
+  await page.evaluate(() => {
+    document.getElementById('photoInput').disabled = true;
+    document.getElementById('analyzeBtn').classList.add('opacity-60');
+    window.__analysisMode = 'error';
+    analyzeNotes();
+  });
+  await page.waitForFunction(() => typeof window.__resolveAnalysis === 'function');
+  await page.evaluate(() => window.__resolveAnalysis());
+  await expect(page.locator('#analyzeStatus')).toContainText('No se pudo analizar');
+  await expect(page.locator('#notesText')).toBeEnabled();
+  await expect(page.locator('#photoInput')).toBeDisabled();
+  await expect(page.locator('#analyzeBtn')).toHaveClass(/opacity-60/);
+});
+
+test('guarda la previsión en el perfil y contexto de origen', async ({ page }) => {
+  await openApp(page);
+  await page.locator('#subjectSelect').selectOption('Matemáticas B');
+  await page.locator('#previewPeriod').selectOption('quincena');
+  await page.locator('#generateSubjectPreviewBtn').click();
+  await expect(page.locator('#previewStatus')).toContainText('guardada');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('eso_learning_previews_gema_recio') || '{}'));
+  expect(saved['Matemáticas B|quincena']?.forecast).toBe('Previsión simulada para pruebas.');
+  const calls = await page.evaluate(() => window.__mockCalls);
+  expect(calls.some(call => call.name === 'ai-study-preview' && call.body.profile === 'GEMA RECIO')).toBeTruthy();
+});
