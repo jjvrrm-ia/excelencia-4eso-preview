@@ -65,5 +65,5 @@ Keep the validated preview baseline separate from ongoing development. This docu
 ## PWA cache isolation hardening
 - Static review found that the preview Service Worker previously deleted every CacheStorage entry beginning with the generic `excelencia-pwa-` prefix. CacheStorage is shared by origin, so this could remove caches belonging to another EXCELENCIA route on the same hostname.
 - Development branch now uses the exclusive `excelencia-preview-pwa-` prefix and only removes older caches with that exact preview-owned prefix. It intentionally does not delete the old generic cache because ownership cannot be established safely.
-- The CI workflow now checks that the preview namespace is present and that broad generic cache deletion has not returned.
+- The CI workflow now checks that the preview namespace is present and that broad generic cache deletion has not returned. Run #40 (`53015697603`) completed successfully for the code/workflow commit; two later commits only updated documentation and have not yet been associated with a separate run.
 - This is a development-branch code change only; it has not been published or tested in a real browser/PWA installation.
