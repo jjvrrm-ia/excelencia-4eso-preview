@@ -47,7 +47,12 @@ jobs:
             ['subjectSelect.disabled=true', 'subject lock during analysis'],
             ['currentUser!==submittedProfile||subjectSelect.value!==subject', 'stale response rejection'],
             ['saveToArchive(subject,parsed)', 'archive subject binding'],
-            ['id="photoSelectionStatus"', 'visible per-subject photo count']
+            ['id="photoSelectionStatus"', 'visible per-subject photo count'],
+            ['const subjectAtStart = subjectSelect?.value ||', 'photo import captures the original subject'],
+            ['const profileAtStart = currentUser', 'photo import captures the original profile'],
+            ['if (currentUser !== profileAtStart || subjectSelect?.value !== subjectAtStart)', 'photo import rejects a changed profile or subject'],
+            ['if(imageImportInProgress)', 'analysis waits for image import'],
+            ['photoInput.disabled=true', 'image input is locked during analysis']
           ];
           for (const [needle, name] of checks) if (!html.includes(needle)) throw new Error('Missing safeguard: ' + name);
           if (html.includes("localStorage.setItem('selectedFilesBase64'") || html.includes("localStorage.setItem('previewUrl'")) {
