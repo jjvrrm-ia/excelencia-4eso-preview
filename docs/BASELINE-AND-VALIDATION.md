@@ -55,3 +55,9 @@ Keep the validated preview baseline separate from ongoing development. This docu
 - Development branch now captures the prior disabled and opacity states of the analysis button, profile/subject controls, photo input, notes field, and photo-removal buttons, then restores those exact states in `finally`.
 - Added CI static checks for capture and restoration. This is a development-only hardening change; it has not been merged into the preview's deployed `main` or any stable/production repository.
 - Automated validation run for the code-only commit: 53012631802, success. The validation run for the follow-up workflow-check commit is 53012643559 and must also complete successfully before treating the added checks as verified.
+
+## Hosting and browser-storage isolation warning
+- The baseline snapshot branch is a code reference, not a separately deployed application URL.
+- GitHub Pages project paths under the same account hostname share the same browser origin and therefore the same localStorage namespace. The app currently uses several direct localStorage keys (including active profile, cloud configuration, Gemini key and profile data), so publishing the snapshot under a second path on the same hostname would not provide data isolation.
+- Do not publish a second same-origin app path or call it an independent stable environment until storage isolation has been designed and validated, or a genuinely separate origin is available.
+- Current deployed preview root remains the only browser app URL. The stable branch is a snapshot only; development branch is not deployed.
