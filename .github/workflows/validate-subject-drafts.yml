@@ -54,7 +54,9 @@ jobs:
             ['const profileAtStart = currentUser', 'photo import captures the original profile'],
             ['if (currentUser !== profileAtStart || subjectSelect?.value !== subjectAtStart)', 'photo import rejects a changed profile or subject'],
             ['if(imageImportInProgress)', 'analysis waits for image import'],
-            ['photoInput.disabled=true', 'image input is locked during analysis']
+            ['photoInput.disabled=true', 'image input is locked during analysis'],
+            ['const importControls = [subjectSelect, userSelect, analyzeButton, photoInput].filter(Boolean);', 'photo import captures editable control references'],
+            ['const previousImportDisabled = importControls.map(control => control.disabled);', 'photo import records prior disabled states']
           ];
           for (const [needle, name] of checks) if (!html.includes(needle)) throw new Error('Missing safeguard: ' + name);
           if (html.includes("localStorage.setItem('selectedFilesBase64'") || html.includes("localStorage.setItem('previewUrl'")) {
@@ -82,6 +84,16 @@ jobs:
             ['clearAll.disabled = studyAnalysisInProgress;', 'clear-all photo action disabled during analysis']
           ];
           for (const [needle, name] of analysisChecks) if (!html.includes(needle)) throw new Error('Missing safeguard: ' + name);
+          const imageImportStart = html.indexOf('async function addImageFiles(');
+          const imageImportEnd = html.indexOf('function setStudyAnalysisLock(', imageImportStart);
+          if (imageImportStart < 0 || imageImportEnd < 0) throw new Error('Photo import function boundaries are missing.');
+          const imageImport = html.slice(imageImportStart, imageImportEnd);
+          if (!imageImport.includes('control.disabled = previousImportDisabled[index];')) {
+            throw new Error('Photo import must restore each control disabled state.');
+          }
+          if (imageImport.includes('photoInput.disabled = false') || imageImport.includes('analyzeButton.disabled = false')) {
+            throw new Error('Photo import must not unconditionally enable controls.');
+          }
           const syncStart = html.indexOf('async function syncNow(){');
           const syncEnd = html.indexOf('function reviewLegacyScheduleRepairBackup()', syncStart);
           if (syncStart < 0 || syncEnd < 0) throw new Error('Preview sync function boundaries are missing.');
