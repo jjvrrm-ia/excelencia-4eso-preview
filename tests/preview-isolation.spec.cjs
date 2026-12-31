@@ -162,3 +162,24 @@ test('guarda la previsión en el perfil y contexto de origen', async ({ page }) 
   const calls = await page.evaluate(() => window.__mockCalls);
   expect(calls.some(call => call.name === 'ai-study-preview' && call.body.profile === 'GEMA RECIO')).toBeTruthy();
 });
+
+test('la importación de fotos conserva los controles que ya estaban deshabilitados', async ({ page }) => {
+  await openApp(page);
+  const result = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2;
+    canvas.height = 2;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#224466';
+    context.fillRect(0, 0, 2, 2);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    const file = new File([blob], 'apunte-de-prueba.png', { type: 'image/png' });
+    const input = document.getElementById('photoInput');
+    input.disabled = true;
+    await addImageFiles([file]);
+    return { count: selectedFilesBase64.length, disabled: input.disabled };
+  });
+  expect(result.count).toBe(1);
+  expect(result.disabled).toBe(true);
+  await expect(page.locator('#photoPreview img')).toHaveCount(1);
+});
