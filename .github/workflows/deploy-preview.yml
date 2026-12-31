@@ -77,7 +77,26 @@ jobs:
           if (!html.includes('setStudyAnalysisLock(true);') || !html.includes('setStudyAnalysisLock(false);')) throw new Error('Analysis lock must be enabled and released on completion.');
           if (!html.includes("document.querySelectorAll('#photoPreview button')")) throw new Error('Photo removal controls must be locked during analysis.');
           if (!html.includes('if (notesInput) notesInput.disabled = locked;')) throw new Error('Notes must be locked during analysis.');
-          console.log('Validación correcta: ' + checked + ' bloque(s) inline; IA de preview aislada; sync remota bloqueada; borradores por perfil/asignatura protegidos.');
+          const previewStart = html.indexOf('async function generateSubjectPreview()');
+          const previewEnd = html.indexOf('// ======= INSTALAR Y ACTUALIZAR LA PWA =======', previewStart);
+          if (previewStart < 0 || previewEnd < 0) throw new Error('Subject preview function boundaries are missing.');
+          const preview = html.slice(previewStart, previewEnd);
+          const previewChecks = [
+            ['const submittedProfile = currentUser;', 'preview captures the initiating profile'],
+            ['const isSameRequest = () =>', 'preview checks the original profile, subject and period'],
+            ['const controls = [subjectSelect, userSelect, periodSelect, button].filter(Boolean);', 'preview locks profile, subject, period and action controls'],
+            ['controls.forEach(control => { control.disabled = true; });', 'preview controls are disabled during generation'],
+            ['profile: submittedProfile, query: request', 'initial AI request uses the initiating profile'],
+            ['profile: submittedProfile, query: repairRequest', 'repair AI request uses the initiating profile'],
+            ['if (!isSameRequest())', 'stale preview responses are rejected'],
+            ["const previewKey = 'eso_learning_previews_' + submittedProfile", 'preview is saved under the initiating profile'],
+            ['controls.forEach((control, index) => { control.disabled = previousDisabled[index]; });', 'original control states are restored'],
+            ['subjectPreviewInProgress = false;', 'preview lock is released']
+          ];
+          for (const [needle, name] of previewChecks) if (!preview.includes(needle)) throw new Error('Subject preview isolation: ' + name + '.');
+          if (!html.includes('let subjectPreviewInProgress = false;')) throw new Error('Subject preview concurrency guard is missing.');
+          if (!html.includes('id="generateSubjectPreviewBtn"')) throw new Error('Subject preview action must have a stable control id.');
+          console.log('Validación correcta: ' + checked + ' bloque(s) inline; IA de preview aislada; sync remota bloqueada; borradores y previsiones aislados por perfil/asignatura protegidos.');
           NODE
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
