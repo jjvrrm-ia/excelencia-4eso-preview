@@ -92,7 +92,7 @@ jobs:
           if (disabledMessageAt < 0 || disabledReturnAt < 0 || syncLogicAt < 0 || disabledReturnAt > syncLogicAt) {
             throw new Error('Remote profile sync must return before any sync logic in preview.');
           }
-          const aiFunctionCalls = [...html.matchAll(/supabaseClient\\.functions\\.invoke\\(['"]([^'"]+)/g)].map(match => match[1]);
+          const aiFunctionCalls = [...html.matchAll(/supabaseClient\.functions\.invoke\(['"]([^'"]+)/g)].map(match => match[1]);
           if (!aiFunctionCalls.length || aiFunctionCalls.some(name => name !== 'ai-study-preview')) {
             throw new Error('Preview must invoke only the ai-study-preview Edge Function.');
           }
