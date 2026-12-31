@@ -23,6 +23,7 @@ jobs:
           const fs = require('node:fs');
           const vm = require('node:vm');
           const html = fs.readFileSync('Excelencia_4ESO.html', 'utf8');
+          const serviceWorker = fs.readFileSync('sw.js', 'utf8');
           const parts = html.split('<script').slice(1);
           let checked = 0;
           for (let i = 0; i < parts.length; i++) {
@@ -103,5 +104,12 @@ jobs:
           if (html.includes('openPreviousVersion') || html.includes('Excelencia_4ESO_anterior.html')) throw new Error('Preview must not link to an unavailable legacy app.');
           if (!html.includes('id="previousVersionBtn" type="button" disabled aria-disabled="true"')) throw new Error('Header legacy-version control must be visibly disabled in preview.');
           if (!html.includes('5. Versión anterior no disponible en la vista previa')) throw new Error('Update modal must explain that the legacy version is unavailable in preview.');
-          console.log('PASS: ' + checked + ' inline script(s) parse; all ' + (checks.length + analysisChecks.length + previewChecks.length + 2) + ' safeguards found.');
+          const pwaCacheChecks = [
+            ["const CACHE_PREFIX = 'excelencia-preview-pwa-'", 'preview-specific cache namespace'],
+            ["const CACHE_NAME = 'excelencia-preview-pwa-v3-10'", 'preview-specific cache version'],
+            ['key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME', 'activation cleanup is limited to preview-owned caches']
+          ];
+          for (const [needle, name] of pwaCacheChecks) if (!serviceWorker.includes(needle)) throw new Error('PWA cache isolation: ' + name + '.');
+          if (serviceWorker.includes("key.startsWith('excelencia-pwa-')")) throw new Error('PWA cache cleanup must not delete caches owned by other apps.');
+          console.log('PASS: ' + checked + ' inline script(s) parse; ' + (checks.length + analysisChecks.length + previewChecks.length + pwaCacheChecks.length + 2) + ' safeguards found.');
           NODE
