@@ -73,6 +73,10 @@ jobs:
           if (!html.includes('function clearStudyPhotos()')) throw new Error('Clear-all photo action must be available.');
           if (!html.includes("clearAll.textContent = 'Eliminar todas las fotos'")) throw new Error('Clear-all photo action must be visibly labelled.');
           if (/localStorage\.setItem\([^\n]*(?:selectedFilesBase64|previewUrl)/.test(html)) throw new Error('Photo data must not be persisted in localStorage.');
+          if (!html.includes('function setStudyAnalysisLock(locked)')) throw new Error('Analysis must lock study inputs.');
+          if (!html.includes('setStudyAnalysisLock(true);') || !html.includes('setStudyAnalysisLock(false);')) throw new Error('Analysis lock must be enabled and released on completion.');
+          if (!html.includes("document.querySelectorAll('#photoPreview button')")) throw new Error('Photo removal controls must be locked during analysis.');
+          if (!html.includes('if (notesInput) notesInput.disabled = locked;')) throw new Error('Notes must be locked during analysis.');
           console.log('Validación correcta: ' + checked + ' bloque(s) inline; IA de preview aislada; sync remota bloqueada; borradores por perfil/asignatura protegidos.');
           NODE
       - name: Configure GitHub Pages
