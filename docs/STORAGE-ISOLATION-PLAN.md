@@ -30,12 +30,16 @@ La aplicación inicializa el cliente Supabase para autenticación incluso cuando
 ### Copias de seguridad
 La exportación/restauración actual usa una lista explícita de claves de la aplicación. Cualquier futuro aislamiento por prefijo u origen deberá revisar también ambos sentidos de la copia de seguridad; no basta con cambiar las lecturas y escrituras ordinarias.
 
+### Caché de la PWA
+La revisión de `sw.js` detectó que la activación eliminaba cualquier caché del origen cuyo nombre empezase por `excelencia-pwa-`. Como CacheStorage es compartido por origen, eso podía borrar cachés de otra versión de EXCELENCIA instalada desde otra ruta del mismo hostname. En desarrollo se ha cambiado a un prefijo exclusivo `excelencia-preview-pwa-`; la limpieza ahora solo afecta a cachés con ese prefijo. No se intenta borrar la caché antigua genérica porque no se puede atribuir con seguridad a una sola app.
+
 ## Riesgos
 1. Dos versiones servidas desde rutas del mismo origen pueden leer, modificar o borrar claves de la otra versión.
 2. Cambiar solo el prefijo de algunas claves dejaría fuera configuraciones, claves históricas, copias de seguridad o estado de autenticación del SDK.
 3. Una migración automática desde claves antiguas podría copiar datos reales a la versión equivocada o sobrescribir horarios independientes.
 4. El perfil activo y los datos de Gema, Sofía y Javier deben seguir siendo independientes; los horarios actuales de cada perfil son dinámicos y no se pueden reconstruir desde una copia histórica.
 5. La vista previa actual bloquea la sincronización remota de perfiles. No debe describirse como sincronización multidispositivo.
+6. Las cachés de Service Worker/CacheStorage comparten el origen; una limpieza demasiado amplia puede afectar a otras instalaciones aunque sus rutas sean distintas.
 
 ## Estrategia recomendada
 **Preferencia: aislamiento por origen real**, no solo por ruta:
@@ -54,6 +58,7 @@ La exportación/restauración actual usa una lista explícita de claves de la ap
 - [ ] Prueba de aislamiento de los tres perfiles y de horarios editados independientemente.
 - [ ] Prueba de reinicio/cierre de sesión sin exponer ni reutilizar credenciales.
 - [ ] Confirmación de que la vista previa sigue sin sincronización remota.
+- [ ] Prueba de que la activación de la PWA solo elimina cachés con el prefijo exclusivo de la vista previa.
 - [ ] Revisión de rollback y de ausencia de migraciones automáticas.
 - [ ] Aprobación explícita antes de crear hosting, cambiar DNS, conectar servicios o desplegar.
 
