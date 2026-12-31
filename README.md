@@ -5,3 +5,10 @@ Este repositorio aloja una copia aislada para pruebas de la aplicación. No es p
 Origen del código: rama `experiment/profile-sync-version-baseline` del repositorio principal, commit `888057c4534f86813e887b0c530febbf860b8850` (PR #28, pendiente de revisión y sin fusionar).
 
 La vista previa se mantiene separada de GitHub Pages de producción. Los cambios aquí no modifican el repositorio principal ni la configuración de Supabase.
+
+## Salvaguardas de la vista previa
+
+- Las funciones de IA llaman a `ai-study-preview`, no a la función original `ai-study`.
+- La sincronización remota está desactivada en esta copia para evitar cualquier escritura accidental sobre los tres perfiles reales de Supabase.
+- Los perfiles, horarios, exámenes y archivos se pueden probar localmente en el almacenamiento aislado del origen de vista previa.
+- No introduzcas datos personales reales ni uses la vista previa para sincronizar. La prueba end-to-end de nube requiere un proyecto/backend y cuentas de prueba independientes.
