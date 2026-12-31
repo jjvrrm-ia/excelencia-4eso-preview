@@ -88,5 +88,8 @@ jobs:
           for (const [needle, name] of previewChecks) if (!preview.includes(needle)) throw new Error('Subject preview isolation: ' + name + '.');
           if (!html.includes('let subjectPreviewInProgress = false;')) throw new Error('Subject preview concurrency guard is missing.');
           if (!html.includes('id="generateSubjectPreviewBtn"')) throw new Error('Subject preview action must have a stable control id.');
+          if (html.includes('openPreviousVersion') || html.includes('Excelencia_4ESO_anterior.html')) throw new Error('Preview must not link to an unavailable legacy app.');
+          if (!html.includes('id="previousVersionBtn" type="button" disabled aria-disabled="true"')) throw new Error('Header legacy-version control must be visibly disabled in preview.');
+          if (!html.includes('5. Versión anterior no disponible en la vista previa')) throw new Error('Update modal must explain that the legacy version is unavailable in preview.');
           console.log('PASS: ' + checked + ' inline script(s) parse; all ' + (checks.length + analysisChecks.length + previewChecks.length + 2) + ' safeguards found.');
           NODE

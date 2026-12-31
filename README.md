@@ -12,3 +12,7 @@ La vista previa se mantiene separada de GitHub Pages de producción. Los cambios
 - La sincronización remota está desactivada en esta copia para evitar cualquier escritura accidental sobre los tres perfiles reales de Supabase.
 - Los perfiles, horarios, exámenes y archivos se pueden probar localmente en el almacenamiento aislado del origen de vista previa.
 - No introduzcas datos personales reales ni uses la vista previa para sincronizar. La prueba end-to-end de nube requiere un proyecto/backend y cuentas de prueba independientes.
+
+## Versión anterior
+
+El botón de versión anterior está desactivado en este entorno: no se incluye una copia histórica aquí, y no se reutiliza el HTML antiguo para evitar reactivar comportamientos de sincronización que no están permitidos en la vista previa.
