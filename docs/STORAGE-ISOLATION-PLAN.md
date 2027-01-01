@@ -18,6 +18,11 @@
 - No se migran datos antiguos desde claves sin prefijo. La candidata empieza con su espacio local vacío.
 - Una clave Gemini antigua solo se elimina si está dentro del namespace de preview. Las claves sin prefijo de la versión estable no se leen ni se modifican.
 
+### Horarios de los perfiles
+- La candidata no migra los horarios almacenados sin prefijo en la versión estable.
+- Si un perfil de preview no tiene un horario bajo su namespace, la aplicación utiliza el `DEFAULT_SCHEDULE` incluido en el código. Ese horario es un valor de demostración heredado, **no una confirmación de que sea el horario actual** de Gema, Sofía o Javier.
+- Antes de cualquier prueba académica, configurar y revisar de forma independiente los horarios ficticios/de prueba. No copiar ni reconstruir horarios reales a partir de esta constante.
+
 ### Sesión Supabase
 - No hay URL ni clave predeterminadas.
 - La candidata rechaza expresamente el hostname del proyecto Supabase real conocido.
