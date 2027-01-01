@@ -108,6 +108,12 @@ test('usa almacenamiento y sesión de preview sin tocar claves de estable', asyn
   await expect(page.locator('#cloudMessage')).toContainText('proyecto Supabase real está bloqueado');
   const savedAfterTrailingDot = await page.evaluate(() => JSON.parse(window.localStorage.getItem('excelencia-preview-v1:excelencia_supabase_config_preview_v1') || '{}'));
   expect(savedAfterTrailingDot.url).toBe('https://test-project.supabase.co');
+  const backup = await page.evaluate(() => {
+    window.localStorage.setItem('excelencia-preview-v1:eso_schedule_javier_recio', 'preview-only-marker');
+    return collectDataBackup();
+  });
+  expect(backup.data.eso_schedule_javier_recio).toBe('preview-only-marker');
+  expect(backup.data.eso_schedule_javier_recio).not.toBe('STABLE_PROFILE_MARKER');
 });
 
 test('aisla borradores por asignatura y perfil', async ({ page }) => {
