@@ -9,9 +9,11 @@ La vista previa se mantiene separada de GitHub Pages de producción. Los cambios
 ## Salvaguardas de la vista previa
 
 - Las funciones de IA llaman a `ai-study-preview`, no a la función original `ai-study`.
+- No hay URL ni clave de Supabase predeterminadas. Solo se puede configurar manualmente un backend de pruebas independiente; no uses el proyecto real. Hasta disponer de ese backend, la sesión y las funciones IA permanecen sin configurar.
 - La clave Gemini no se introduce ni se guarda en el navegador; se ha retirado el formulario heredado y se elimina cualquier clave local antigua al inicializar.
 - La sincronización remota está desactivada en esta copia para evitar cualquier escritura accidental sobre los tres perfiles reales de Supabase.
-- Los perfiles, horarios, exámenes y archivos se almacenan en el navegador de esta vista previa. **Aviso:** GitHub Pages de la misma cuenta comparte origen entre rutas, por lo que `localStorage` puede coincidir con otras apps de `jjvrrm-ia.github.io`. No introduzcas datos reales ni supongas aislamiento entre rutas.
+- Los datos de esta candidata se guardan bajo el prefijo `excelencia-preview-v1:` y la sesión Supabase usa un almacenamiento propio. No se leen, migran ni borran las claves sin prefijo de la versión estable; la candidata empieza con su espacio local vacío.
+- GitHub Pages de la misma cuenta comparte origen entre rutas. El prefijo evita colisiones accidentales, pero **no es una frontera de seguridad**: otros scripts del mismo origen podrían acceder al almacenamiento. No introduzcas datos reales ni supongas aislamiento seguro entre rutas.
 - No introduzcas datos personales reales ni uses la vista previa para sincronizar. La prueba end-to-end de nube requiere un proyecto/backend y cuentas de prueba independientes.
 
 ## Versión anterior
