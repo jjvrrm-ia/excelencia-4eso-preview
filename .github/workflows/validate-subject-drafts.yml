@@ -36,7 +36,7 @@ jobs:
           if (html.includes("const DEFAULT_SUPABASE_URL='https://htgdnqebufodfmuaxrrz.supabase.co'") || html.includes("const DEFAULT_SUPABASE_KEY='sb_publishable_")) throw new Error('Candidate must not contain real Supabase defaults.');
           if (!html.includes("hostname.toLowerCase().replace(/\\.$/,'')!=='htgdnqebufodfmuaxrrz.supabase.co'")) throw new Error('Candidate must block manual connection to the real Supabase project, including a trailing dot.');
           if (html.includes("localStorage.getItem('eso_") || html.includes("localStorage.setItem('eso_")) throw new Error('Candidate must not read or write unprefixed stable profile keys.');
-          const aiPreviewExecutable = aiPreviewSource.replace(/^import\s+.*?;\s*/gm, '');
+          const aiPreviewExecutable = aiPreviewSource.slice(aiPreviewSource.indexOf(String.fromCharCode(10)) + 1);
           new vm.Script(aiPreviewExecutable, { filename: 'supabase/functions/ai-study-preview/index.ts' });
           if (!supabaseConfig.includes('[functions.ai-study-preview]') || !supabaseConfig.includes('verify_jwt = true') || !aiPreviewSource.includes('readJsonBodyLimited(req,18000000)') || !aiPreviewSource.includes('await sb.auth.getUser()')) throw new Error('Preview AI function must exist, require JWT and validate its request body.');
           const aiGuidanceStart = aiPreviewSource.indexOf('const subjectGuidance=');
