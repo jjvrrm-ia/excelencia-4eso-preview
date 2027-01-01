@@ -13,6 +13,7 @@ El repositorio y las ramas de vista previa son independientes del repositorio pr
 - La clave Gemini no se introduce ni se guarda en el navegador; se ha retirado el formulario heredado. Si existiera una clave antigua dentro del namespace propio de preview, se elimina; las claves sin prefijo de la versión estable no se leen ni se modifican.
 - La sincronización remota está desactivada en esta copia para evitar cualquier escritura accidental sobre los tres perfiles reales de Supabase.
 - Los datos de esta candidata se guardan bajo el prefijo `excelencia-preview-v1:` y la sesión Supabase usa un almacenamiento propio. No se leen, migran ni borran las claves sin prefijo de la versión estable; la candidata empieza con su espacio local vacío.
+- Si un perfil de preview no tiene horario en su espacio local, aparece el `DEFAULT_SCHEDULE` heredado del código. Es solo un horario demostrativo, no el horario actual confirmado de Gema, Sofía o Javier. Configura horarios de prueba independientes antes de usar la vista previa para ensayos académicos.
 - GitHub Pages de la misma cuenta comparte origen entre rutas. El prefijo evita colisiones accidentales, pero **no es una frontera de seguridad**: otros scripts del mismo origen podrían acceder al almacenamiento. No introduzcas datos reales ni supongas aislamiento seguro entre rutas.
 - No introduzcas datos personales reales ni uses la vista previa para sincronizar. La prueba end-to-end de nube requiere un proyecto/backend y cuentas de prueba independientes.
 
