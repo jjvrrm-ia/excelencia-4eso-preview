@@ -4,9 +4,18 @@ async function openApp(page) {
   await page.addInitScript(() => {
     window.lucide = { createIcons: () => {} };
     window.__mockCalls = [];
+    window.__clientConfigs = [];
+    // Simula datos de la versión estable en el mismo origen: la candidata no debe leerlos ni modificarlos.
+    window.localStorage.setItem('eso_schedule_javier_recio', 'STABLE_PROFILE_MARKER');
+    window.localStorage.setItem('excelencia_supabase_config', JSON.stringify({ url: 'https://real-project.supabase.co', key: 'real-public-key' }));
+    window.localStorage.setItem('gemini_api_key', 'legacy-real-key');
+    // Solo se configura un backend ficticio dentro del namespace exclusivo de preview.
+    window.localStorage.setItem('excelencia-preview-v1:excelencia_supabase_config_preview_v1', JSON.stringify({ url: 'https://test-project.supabase.co', key: 'test-publishable-key' }));
     window.__analysisMode = 'success';
     window.supabase = {
-      createClient: () => ({
+      createClient: (url, key, options) => {
+        window.__clientConfigs.push({ url, key, storageKey: options?.auth?.storageKey });
+        return ({
         auth: {
           onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
           getSession: async () => ({
@@ -56,7 +65,8 @@ async function openApp(page) {
             return { data: { answer: 'Respuesta simulada' }, error: null };
           }
         }
-      })
+        });
+      }
     };
   });
 
@@ -69,6 +79,24 @@ async function openApp(page) {
   await expect(page.locator('#cloudStatus')).toContainText('Conectada');
   await expect(page.locator('#subjectSelect option').first()).toHaveCount(1);
 }
+
+test('usa almacenamiento y sesión de preview sin tocar claves de estable', async ({ page }) => {
+  await openApp(page);
+  const state = await page.evaluate(() => ({
+    stableSchedule: window.localStorage.getItem('eso_schedule_javier_recio'),
+    stableConfig: window.localStorage.getItem('excelencia_supabase_config'),
+    stableLegacyGeminiKey: window.localStorage.getItem('gemini_api_key'),
+    previewSchedule: window.localStorage.getItem('excelencia-preview-v1:eso_schedule_javier_recio'),
+    client: window.__clientConfigs[0]
+  }));
+  expect(state.stableSchedule).toBe('STABLE_PROFILE_MARKER');
+  expect(state.stableConfig).toContain('real-project.supabase.co');
+  expect(state.stableLegacyGeminiKey).toBe('legacy-real-key');
+  expect(state.previewSchedule).toBeNull();
+  expect(state.client.url).toBe('https://test-project.supabase.co');
+  expect(state.client.key).toBe('test-publishable-key');
+  expect(state.client.storageKey).toBe('excelencia-preview-auth-v1');
+});
 
 test('aisla borradores por asignatura y perfil', async ({ page }) => {
   await openApp(page);
@@ -157,7 +185,7 @@ test('guarda la previsión en el perfil y contexto de origen', async ({ page }) 
   await page.locator('#previewPeriod').selectOption('quincena');
   await page.locator('#generateSubjectPreviewBtn').click();
   await expect(page.locator('#previewStatus')).toContainText('guardada');
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('eso_learning_previews_gema_recio') || '{}'));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('excelencia-preview-v1:eso_learning_previews_gema_recio') || '{}'));
   expect(saved['Matemáticas B|quincena']?.forecast).toBe('Previsión simulada para pruebas.');
   const calls = await page.evaluate(() => window.__mockCalls);
   expect(calls.some(call => call.name === 'ai-study-preview' && call.body.profile === 'GEMA RECIO')).toBeTruthy();
