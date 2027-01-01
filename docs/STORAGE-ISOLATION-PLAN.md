@@ -83,3 +83,10 @@ Completar las pruebas automatizadas de namespace y backend bloqueado. Después, 
 ## Sincronización de perfiles
 - La función `syncNow()` de preview se ha reducido a un mensaje y ya no conserva la implementación remota inalcanzable. La vista previa no contiene una ruta activa de lectura/escritura de perfiles en Supabase.
 - El workflow CI se ha actualizado para exigir que `syncNow()` no incluya cliente Supabase ni lógica de escritura de perfiles.
+
+## Estado de candidata tras la auditoría — 2027-01-01
+- Commit de código `f29ac6348b0715def85c56ed8756f0b1ea0b8db0`: se eliminó la implementación de sincronización remota que quedaba detrás de un `return` incondicional. La función visible solo informa de que la sincronización está desactivada.
+- Workflow actualizado en `658fcb65a5cf175b339f5c7d51c0cd333d6f3732` para rechazar que reaparezca lógica de cliente Supabase/escritura de perfiles en `syncNow()`.
+- CI push #167 (`53143791218`) y pull request #168 (`53143795978`) para head `6e50030f2f3a0f314ddf6345e418f433389eb11c`: ambos completados con éxito; seis pruebas Playwright pasadas.
+- La misma ejecución incluye siete casos de normalización de respuestas Gemini y comprobaciones de MIME/base64 de imágenes, todos superados.
+- Se mantiene la limitación: autenticación JWT no equivale a autorización por perfil ni a control de cuotas. No desplegar IA hasta resolver esos controles en un backend de pruebas.
