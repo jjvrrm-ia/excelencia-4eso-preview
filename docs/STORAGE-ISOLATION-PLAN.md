@@ -42,15 +42,23 @@ El namespace protege frente a lecturas/escrituras accidentales realizadas por el
 - Para una separación real, alojar NUEVA GENERACIÓN en un origen distinto y con un backend de pruebas independiente.
 
 ## Pruebas necesarias antes de publicación
-- [ ] Playwright verifica que claves estables simuladas permanecen intactas.
-- [ ] Playwright verifica que la candidata escribe solo bajo el prefijo propio.
-- [ ] Playwright verifica que la sesión Supabase usa un storageKey propio.
-- [ ] Playwright verifica que la URL del proyecto real es rechazada incluso si se introduce manualmente.
-- [ ] Copias de seguridad y restauración operan solo dentro del namespace.
-- [ ] Los tres perfiles mantienen datos y horarios independientes.
-- [ ] La vista previa no sincroniza perfiles con Supabase.
-- [ ] La PWA solo limpia cachés de su propio prefijo.
-- [ ] Se verifica el funcionamiento en un origen distinto antes de permitir datos reales.
+- [x] Playwright verifica que claves estables simuladas permanecen intactas (CI candidata #149/#150).
+- [x] Playwright verifica que la candidata escribe solo bajo el prefijo propio (CI candidata #149/#150).
+- [x] Playwright verifica que la sesión Supabase usa un storageKey propio (CI candidata #149/#150).
+- [x] Playwright verifica que la URL del proyecto real es rechazada incluso si se introduce manualmente, incluido hostname con punto final (CI candidata #149/#150).
+- [x] Copias de seguridad y restauración operan solo dentro del namespace; se prueba que no exportan claves ajenas ni modifican claves de estable (CI candidata #149/#150).
+- [x] El test automatizado verifica separación de borradores por perfil y asignatura con perfiles ficticios. La comprobación manual de horarios y los tres perfiles reales sigue pendiente.
+- [x] La vista previa mantiene bloqueada la sincronización remota y solo llama a `ai-study-preview`; CI #149/#150.
+- [x] La PWA solo limpia cachés de su propio prefijo (CI histórico #51/#55; simulación de Service Worker).
+- [ ] Se verifica el funcionamiento en un origen distinto antes de permitir datos reales. Pendiente: no hay un segundo origen ni backend de pruebas configurado.
 
 ## Próximo paso seguro
 Completar las pruebas automatizadas de namespace y backend bloqueado. Después, revisar el despliegue en un origen distinto sin cambiar producción ni Supabase. Cualquier conexión a un backend de pruebas, publicación o migración requiere revisión y autorización específica.
+
+
+## Evidencia CI actualizada — 2027-01-01
+- Candidata PR #11, head `ab6039ec906b6ee56e4bf0d3ec35cef32f620809`.
+- Push run #149 (`53139348089`) y pull request run #150 (`53139352918`): ambos completados con éxito.
+- Job Playwright: 6/6 pruebas pasadas en Chromium, con backend simulado y red externa bloqueada. Incluye namespace/storageKey propios, preservación de claves estables simuladas, separación de borradores por perfil/asignatura, controles de fotos/análisis y previsiones por contexto.
+- La función fuente `ai-study-preview` y la configuración JWT se incluyen en la rama, pero no se han desplegado ni probado contra Supabase/Gemini.
+- No se ha hecho prueba manual en instalación PWA, no hay segundo origen desplegado y no se han usado perfiles/datos reales.
