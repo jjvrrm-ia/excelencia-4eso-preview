@@ -31,7 +31,7 @@ jobs:
           if (html.includes('Gemini 3.8 Flash')) throw new Error('Candidate must not announce an unverified Gemini model version.');
           if (!html.includes("const PREVIEW_STORAGE_PREFIX='excelencia-preview-v1:'") || !html.includes("CLOUD_CONFIG_KEY='excelencia_supabase_config_preview_v1'") || !html.includes("storage:previewStorage,storageKey:'excelencia-preview-auth-v1'")) throw new Error('Candidate storage and auth must use their own namespace.');
           if (html.includes("const DEFAULT_SUPABASE_URL='https://htgdnqebufodfmuaxrrz.supabase.co'") || html.includes("const DEFAULT_SUPABASE_KEY='sb_publishable_")) throw new Error('Candidate must not contain real Supabase defaults.');
-          if (!html.includes("hostname.toLowerCase().replace(/\.$/,'')!=='htgdnqebufodfmuaxrrz.supabase.co'")) throw new Error('Candidate must block manual connection to the real Supabase project, including a trailing dot.');
+          if (!html.includes("hostname.toLowerCase().replace(/\\.$/,'')!=='htgdnqebufodfmuaxrrz.supabase.co'")) throw new Error('Candidate must block manual connection to the real Supabase project, including a trailing dot.');
           if (html.includes("localStorage.getItem('eso_") || html.includes("localStorage.setItem('eso_")) throw new Error('Candidate must not read or write unprefixed stable profile keys.');
           if (!readme.includes('excelencia-preview-v1:') || !readme.includes('no es una frontera de seguridad') || !isolationPlan.includes('No se migran datos antiguos desde claves sin prefijo')) throw new Error('Storage namespace limits and no-migration policy must be documented.');
           const parts = html.split('<script').slice(1);
