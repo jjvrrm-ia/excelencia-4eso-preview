@@ -24,6 +24,9 @@ jobs:
           const vm = require('node:vm');
           const html = fs.readFileSync('Excelencia_4ESO.html', 'utf8');
           const serviceWorker = fs.readFileSync('sw.js', 'utf8');
+          if (html.includes('apiKeyModal') || html.includes('apiKeyInput') || html.includes('saveApiKey') || html.includes("localStorage.setItem('gemini_api_key'")) throw new Error('Candidate must not expose or store a Gemini key in browser localStorage.');
+          if (!html.includes("localStorage.removeItem('gemini_api_key')")) throw new Error('Candidate must clear any inherited legacy Gemini key from browser storage.');
+          if (html.includes('Gemini 3.8 Flash')) throw new Error('Candidate must not announce an unverified Gemini model version.');
           const parts = html.split('<script').slice(1);
           let checked = 0;
           for (let i = 0; i < parts.length; i++) {
