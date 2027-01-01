@@ -1,4 +1,5 @@
-const CACHE_NAME = 'excelencia-pwa-v3-10';
+const CACHE_NAME = 'excelencia-preview-pwa-v3-10';
+const CACHE_PREFIX = 'excelencia-preview-pwa-';
 const APP_FILES = ['./Excelencia_4ESO.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {
@@ -17,7 +18,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(key => key.startsWith('excelencia-pwa-') && key !== CACHE_NAME)
+        keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
           .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())

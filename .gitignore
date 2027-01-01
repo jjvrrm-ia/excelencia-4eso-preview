@@ -1,0 +1,13 @@
+# Environment and secret files
+.env
+.env.*
+!.env.example
+supabase/.env
+supabase/.temp/
+supabase/.branches/
+
+# Local tooling and generated output
+.vercel/
+node_modules/
+playwright-report/
+test-results/

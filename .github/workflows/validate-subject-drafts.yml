@@ -2,16 +2,16 @@ name: Validate subject-isolated study drafts
 
 on:
   push:
-    branches: ["fix/isolated-subject-study-drafts"]
+    branches: ["fix/isolated-subject-study-drafts", "development/next-generation", "candidate/base-estable-2027-01-01"]
   pull_request:
-    branches: ["main"]
+    branches: ["main", "stable/baseline-2026-12-31"]
 
 permissions:
   contents: read
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,6 +23,53 @@ jobs:
           const fs = require('node:fs');
           const vm = require('node:vm');
           const html = fs.readFileSync('Excelencia_4ESO.html', 'utf8');
+          const serviceWorker = fs.readFileSync('sw.js', 'utf8');
+          const readme = fs.readFileSync('README.md', 'utf8');
+          const isolationPlan = fs.readFileSync('docs/STORAGE-ISOLATION-PLAN.md', 'utf8');
+          const aiPreviewSource = fs.readFileSync('supabase/functions/ai-study-preview/index.ts', 'utf8');
+          const supabaseConfig = fs.readFileSync('supabase/config.toml', 'utf8');
+          const subjectGuide = fs.readFileSync('docs/SUBJECT-GUIDANCE.md', 'utf8');
+          const gitignore = fs.readFileSync('.gitignore', 'utf8');
+          if (html.includes('apiKeyModal') || html.includes('apiKeyInput') || html.includes('saveApiKey') || html.includes('updateApiKeyButton') || html.includes("previewStorage.setItem('gemini_api_key'")) throw new Error('Candidate must not expose or store a Gemini key in browser storage.');
+          if (!html.includes("previewStorage.removeItem('gemini_api_key')")) throw new Error('Candidate must clear any inherited legacy Gemini key from its own namespace.');
+          if (html.includes('Gemini 3.8 Flash')) throw new Error('Candidate must not announce an unverified Gemini model version.');
+          if (!html.includes("const PREVIEW_STORAGE_PREFIX='excelencia-preview-v1:'") || !html.includes("CLOUD_CONFIG_KEY='excelencia_supabase_config_preview_v1'") || !html.includes("storage:previewStorage,storageKey:'excelencia-preview-auth-v1'")) throw new Error('Candidate storage and auth must use their own namespace.');
+          if (html.includes("const DEFAULT_SUPABASE_URL='https://htgdnqebufodfmuaxrrz.supabase.co'") || html.includes("const DEFAULT_SUPABASE_KEY='sb_publishable_")) throw new Error('Candidate must not contain real Supabase defaults.');
+          if (!html.includes("hostname.toLowerCase().replace(/\\.$/,'')!=='htgdnqebufodfmuaxrrz.supabase.co'")) throw new Error('Candidate must block manual connection to the real Supabase project, including a trailing dot.');
+          if (html.includes("localStorage.getItem('eso_") || html.includes("localStorage.setItem('eso_")) throw new Error('Candidate must not read or write unprefixed stable profile keys.');
+          const aiPreviewExecutable = aiPreviewSource.slice(aiPreviewSource.indexOf(String.fromCharCode(10)) + 1);
+          new vm.Script(aiPreviewExecutable, { filename: 'supabase/functions/ai-study-preview/index.ts' });
+          if (!supabaseConfig.includes('[functions.ai-study-preview]') || !supabaseConfig.includes('verify_jwt = true') || !aiPreviewSource.includes('readJsonBodyLimited(req,18000000)') || !aiPreviewSource.includes('await sb.auth.getUser()')) throw new Error('Preview AI function must exist, require JWT and validate its request body.');
+          const aiGuidanceStart = aiPreviewSource.indexOf('const subjectGuidance=');
+          const aiGuidanceEnd = aiPreviewSource.indexOf(String.fromCharCode(10)+'};', aiGuidanceStart);
+          if (aiGuidanceStart < 0 || aiGuidanceEnd < 0) throw new Error('Preview AI subject guidance map is missing.');
+          const aiGuidance = vm.runInNewContext(aiPreviewSource.slice(aiGuidanceStart, aiGuidanceEnd+3)+String.fromCharCode(10)+'subjectGuidance');
+          const requiredSubjects = ['Matemáticas B','Física y Química','Biología y Geología (EN)','Lengua y Literatura','Inglés B2+','INGLÉS B2 – EOI COMUNIDAD DE MADRID','Geografía e Historia (EN)','Educación Física','Debate','ERASMUS PARIS','CONTROL','Plástica','Atención Educativa'];
+          if (requiredSubjects.some(subject => !aiGuidance[subject]) || !aiPreviewSource.includes('Enfoque didáctico específico:')) throw new Error('Preview AI must include a teaching approach for all 13 subjects.');
+          if (!subjectGuide.includes('Documentación pendiente') || !subjectGuide.includes('Matemáticas B')) throw new Error('Subject guidance source limitations are not documented.');
+          const normalizerStart=aiPreviewSource.indexOf('function normalizeGeminiResult(');
+          const normalizerEnd=aiPreviewSource.indexOf('\nfunction delay(',normalizerStart);
+          if(normalizerStart<0||normalizerEnd<0)throw new Error('Gemini result normalizer boundaries are missing.');
+          const normalizeGeminiResult=vm.runInNewContext(aiPreviewSource.slice(normalizerStart,normalizerEnd)+'\nnormalizeGeminiResult');
+          const validAiResult={resumen:'Resumen de prueba',preguntas:[{pregunta:'P1',dificultad:'Básica',rubrica:'R1'},{pregunta:'P2',dificultad:'Media',rubrica:'R2'},{pregunta:'P3',dificultad:'Alta',rubrica:'R3'},{pregunta:'P4',dificultad:'Reto',rubrica:'R4'}]};
+          const aiResultCases=[
+            ['valid four-question analysis accepted',normalizeGeminiResult(validAiResult,'analyze','Gemini test').body?.preguntas?.length===4],
+            ['three-question analysis rejected',!!normalizeGeminiResult({...validAiResult,preguntas:validAiResult.preguntas.slice(0,3)},'analyze','test').error],
+            ['out-of-order difficulty rejected',!!normalizeGeminiResult({...validAiResult,preguntas:[validAiResult.preguntas[1],...validAiResult.preguntas.slice(1)]},'analyze','test').error],
+            ['empty rubric rejected',!!normalizeGeminiResult({...validAiResult,preguntas:validAiResult.preguntas.map((q,i)=>i===2?{...q,rubrica:'  '}:q)},'analyze','test').error],
+            ['empty summary rejected',!!normalizeGeminiResult({...validAiResult,resumen:' '},'analyze','test').error],
+            ['valid search answer accepted',normalizeGeminiResult({answer:'  Respuesta válida  '},'search','Gemini test').body?.answer==='Respuesta válida'],
+            ['empty search answer rejected',!!normalizeGeminiResult({answer:' '},'search','test').error]
+          ];
+          for(const [name,passed] of aiResultCases)if(!passed)throw new Error('Gemini output validation: '+name+'.');
+          const imageValidatorStart=aiPreviewSource.indexOf('function isValidInlineImage(');
+          const imageValidatorEnd=aiPreviewSource.indexOf('\nfunction normalizeGeminiResult(',imageValidatorStart);
+          const isValidInlineImage=vm.runInNewContext(aiPreviewSource.slice(imageValidatorStart,imageValidatorEnd)+'\nisValidInlineImage');
+          const validImage={mimeType:'IMAGE/PNG',data:'aGVsbG8='};
+          if(!isValidInlineImage(validImage)||validImage.mimeType!=='image/png'||isValidInlineImage({mimeType:'image/svg+xml',data:'aGVsbG8='})||isValidInlineImage({mimeType:'image/png',data:'not-base64'}))throw new Error('Gemini image validation failed.');
+          console.log('Gemini output validation: '+aiResultCases.length+'/'+aiResultCases.length+' cases; inline image MIME/base64 checks passed.');
+          if (!gitignore.includes('.env') || !gitignore.includes('supabase/.env') || !gitignore.includes('supabase/.temp/')) throw new Error('Local secrets and Supabase temporary files must be ignored by Git.');
+          if (!readme.includes('excelencia-preview-v1:') || !readme.includes('no es una frontera de seguridad') || !isolationPlan.includes('No se migran datos antiguos desde claves sin prefijo')) throw new Error('Storage namespace limits and no-migration policy must be documented.');
           const parts = html.split('<script').slice(1);
           let checked = 0;
           for (let i = 0; i < parts.length; i++) {
@@ -53,12 +100,26 @@ jobs:
             ['const profileAtStart = currentUser', 'photo import captures the original profile'],
             ['if (currentUser !== profileAtStart || subjectSelect?.value !== subjectAtStart)', 'photo import rejects a changed profile or subject'],
             ['if(imageImportInProgress)', 'analysis waits for image import'],
-            ['photoInput.disabled=true', 'image input is locked during analysis']
+            ['photoInput.disabled=true', 'image input is locked during analysis'],
+            ['const importControls = [subjectSelect, userSelect, analyzeButton, photoInput].filter(Boolean);', 'photo import captures editable control references'],
+            ['const previousImportDisabled = importControls.map(control => control.disabled);', 'photo import records prior disabled states']
           ];
           for (const [needle, name] of checks) if (!html.includes(needle)) throw new Error('Missing safeguard: ' + name);
           if (html.includes("localStorage.setItem('selectedFilesBase64'") || html.includes("localStorage.setItem('previewUrl'")) {
             throw new Error('Image data must not be persisted in localStorage.');
           }
+          const analysisStart = html.indexOf('async function analyzeNotes()');
+          const analysisEnd = html.indexOf('function displayResult(', analysisStart);
+          if (analysisStart < 0 || analysisEnd < 0) throw new Error('Analysis function boundaries are missing.');
+          const analysis = html.slice(analysisStart, analysisEnd);
+          const analysisStateChecks = [
+            ['const lockedControls=[btn,subjectSelect,userSelect,photoInput,document.getElementById(\'notesText\')', 'analysis captures all editable controls before locking'],
+            ['const previousControlStates=lockedControls.map(control=>({disabled:control.disabled,opacity50:control.classList.contains(\'opacity-50\')}));', 'analysis records pre-existing disabled and opacity states'],
+            ['control.disabled=previousControlStates[index].disabled;', 'analysis restores each control disabled state'],
+            ['control.classList.toggle(\'opacity-50\',previousControlStates[index].opacity50);', 'analysis restores each photo control visual state'],
+            ['btn.classList.toggle(\'opacity-60\',previousAnalyzeOpacity);', 'analysis restores the analyze button visual state']
+          ];
+          for (const [needle, name] of analysisStateChecks) if (!analysis.includes(needle)) throw new Error('Analysis state restoration: ' + name + '.');
           const analysisChecks = [
             ['function setStudyAnalysisLock(locked)', 'analysis lock helper'],
             ['setStudyAnalysisLock(true);', 'analysis lock activation'],
@@ -69,6 +130,28 @@ jobs:
             ['clearAll.disabled = studyAnalysisInProgress;', 'clear-all photo action disabled during analysis']
           ];
           for (const [needle, name] of analysisChecks) if (!html.includes(needle)) throw new Error('Missing safeguard: ' + name);
+          const imageImportStart = html.indexOf('async function addImageFiles(');
+          const imageImportEnd = html.indexOf('function setStudyAnalysisLock(', imageImportStart);
+          if (imageImportStart < 0 || imageImportEnd < 0) throw new Error('Photo import function boundaries are missing.');
+          const imageImport = html.slice(imageImportStart, imageImportEnd);
+          if (!imageImport.includes('control.disabled = previousImportDisabled[index];')) {
+            throw new Error('Photo import must restore each control disabled state.');
+          }
+          if (imageImport.includes('photoInput.disabled = false') || imageImport.includes('analyzeButton.disabled = false')) {
+            throw new Error('Photo import must not unconditionally enable controls.');
+          }
+          const syncStart = html.indexOf('async function syncNow(){');
+          const syncEnd = html.indexOf('function reviewLegacyScheduleRepairBackup()', syncStart);
+          if (syncStart < 0 || syncEnd < 0) throw new Error('Preview sync function boundaries are missing.');
+          const syncFunction = html.slice(syncStart, syncEnd);
+          const disabledMessageAt = syncFunction.indexOf('Sincronización remota desactivada en la vista previa');
+          if (disabledMessageAt < 0 || syncFunction.includes('supabaseClient') || syncFunction.includes('profilePayload') || syncFunction.includes('syncInProgress') || syncFunction.includes('writeProfilePayload')) {
+            throw new Error('Preview sync must be a minimal disabled stub with no reachable Supabase/profile-write logic.');
+          }
+          const aiFunctionCalls = [...html.matchAll(/supabaseClient\.functions\.invoke\(['"]([^'"]+)/g)].map(match => match[1]);
+          if (!aiFunctionCalls.length || aiFunctionCalls.some(name => name !== 'ai-study-preview')) {
+            throw new Error('Preview must invoke only the ai-study-preview Edge Function.');
+          }
           const previewStart = html.indexOf('async function generateSubjectPreview()');
           const previewEnd = html.indexOf('// ======= INSTALAR Y ACTUALIZAR LA PWA =======', previewStart);
           if (previewStart < 0 || previewEnd < 0) throw new Error('Subject preview function boundaries are missing.');
@@ -91,5 +174,46 @@ jobs:
           if (html.includes('openPreviousVersion') || html.includes('Excelencia_4ESO_anterior.html')) throw new Error('Preview must not link to an unavailable legacy app.');
           if (!html.includes('id="previousVersionBtn" type="button" disabled aria-disabled="true"')) throw new Error('Header legacy-version control must be visibly disabled in preview.');
           if (!html.includes('5. Versión anterior no disponible en la vista previa')) throw new Error('Update modal must explain that the legacy version is unavailable in preview.');
-          console.log('PASS: ' + checked + ' inline script(s) parse; all ' + (checks.length + analysisChecks.length + previewChecks.length + 2) + ' safeguards found.');
+          const pwaCacheChecks = [
+            ["const CACHE_PREFIX = 'excelencia-preview-pwa-'", 'preview-specific cache namespace'],
+            ["const CACHE_NAME = 'excelencia-preview-pwa-v3-10'", 'preview-specific cache version'],
+            ['key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME', 'activation cleanup is limited to preview-owned caches']
+          ];
+          for (const [needle, name] of pwaCacheChecks) if (!serviceWorker.includes(needle)) throw new Error('PWA cache isolation: ' + name + '.');
+          if (serviceWorker.includes("key.startsWith('excelencia-pwa-')")) throw new Error('PWA cache cleanup must not delete caches owned by other apps.');
+          const serviceWorkerHandlers = {};
+          const deletedCaches = [];
+          const cacheKeys = ['excelencia-preview-pwa-v3-9', 'excelencia-preview-pwa-v3-10', 'excelencia-pwa-v3-10', 'another-app-cache'];
+          const serviceWorkerSelf = {
+            addEventListener: (name, handler) => { serviceWorkerHandlers[name] = handler; },
+            skipWaiting: () => Promise.resolve(),
+            clients: { claim: () => Promise.resolve() }
+          };
+          vm.runInNewContext(serviceWorker, {
+            self: serviceWorkerSelf,
+            caches: {
+              keys: async () => cacheKeys,
+              delete: async key => { deletedCaches.push(key); return true; }
+            },
+            Promise
+          });
+          let activationPromise;
+          serviceWorkerHandlers.activate({ waitUntil: promise => { activationPromise = promise; } });
+          if (!activationPromise) throw new Error('Service Worker activation did not register its cleanup promise.');
+          activationPromise.then(() => {
+            if (deletedCaches.length !== 1 || deletedCaches[0] !== 'excelencia-preview-pwa-v3-9') {
+              throw new Error('PWA activation deleted a cache outside its own namespace: ' + deletedCaches.join(', '));
+            }
+            console.log('PASS: ' + checked + ' inline script(s) parse; ' + (checks.length + analysisChecks.length + previewChecks.length + pwaCacheChecks.length + 3) + ' safeguards found, including isolated PWA cache cleanup simulation.');
+          }).catch(error => {
+            console.error(error);
+            process.exitCode = 1;
+          });
           NODE
+      - name: Install isolated browser test dependencies
+        run: |
+          npm init -y
+          npm install --no-save @playwright/test@1.58.0
+          npx playwright install --with-deps chromium
+      - name: Run isolated browser tests
+        run: npx playwright test --config=playwright.config.cjs
