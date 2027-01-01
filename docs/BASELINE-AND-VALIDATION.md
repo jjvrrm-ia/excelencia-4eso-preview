@@ -72,5 +72,15 @@ Keep the validated preview baseline separate from ongoing development. This docu
 ## Isolated browser automation
 - Added `tests/preview-isolation.spec.cjs` and `playwright.config.cjs`. CI starts a local static server, blocks external network dependencies, and injects a fake Supabase client; no real account, profile data, Edge Function, or remote database is used.
 - Browser tests cover profile/subject draft separation, photo removal, control locking during analysis, restoration after analysis failure (including a control that was already disabled), preview persistence under the originating profile, and restoration of pre-existing disabled states after photo import.
-- CI run #79 (`53016606560`) completed successfully on Ubuntu 24.04: 5 browser tests passed. This includes an actual browser-generated PNG passed through the photo-import pipeline, verifying that a pre-disabled photo input stays disabled afterwards. This is mocked local-browser evidence, not a live Supabase test or a manual test of the deployed Pages/PWA installation.
+- CI run #79 (`53016606560`) completed successfully on Ubuntu 24.04: 5 browser tests passed at that point. This includes an actual browser-generated PNG passed through the photo-import pipeline, verifying that a pre-disabled photo input stays disabled afterwards. This is mocked local-browser evidence, not a live Supabase test or a manual test of the deployed Pages/PWA installation.
 - One earlier run failed because the test did not explicitly select its intended subject before analysis; the test setup was corrected and the complete suite then passed. No application code change was required for that test correction.
+
+
+## Candidate isolation hardening — 2027-01-01
+- PR #11 remains draft and unmerged. Latest candidate code commit before this documentation update: `ab6039ec906b6ee56e4bf0d3ec35cef32f620809`.
+- Added the source of `supabase/functions/ai-study-preview/index.ts` with JWT-required config in `supabase/config.toml`. This is source only; it has not been deployed and must not be pointed at the real Supabase project.
+- Added `.gitignore` rules for local environment files, Supabase temporary files and generated test artefacts.
+- Push run #149 (`53139348089`) and pull request run #150 (`53139352918`) both succeeded. Six Playwright tests passed in Chromium with mocked backend and external network blocked.
+- CI now checks stable-key preservation, preview storage namespace and Supabase auth storageKey, URL rejection, backup namespace boundaries, draft separation by profile/subject, photo controls, analysis lock/recovery and preview context binding.
+- Documentation-only follow-up commit updates the storage-isolation checklist; its own CI result must be checked before declaring that new head fully validated.
+- Still pending: manual browser validation, real-origin isolation, test Supabase/Gemini deployment, live end-to-end sync, and user authorization for any promotion/deployment.
