@@ -16,6 +16,12 @@ La vista previa se mantiene separada de GitHub Pages de producción. Los cambios
 - GitHub Pages de la misma cuenta comparte origen entre rutas. El prefijo evita colisiones accidentales, pero **no es una frontera de seguridad**: otros scripts del mismo origen podrían acceder al almacenamiento. No introduzcas datos reales ni supongas aislamiento seguro entre rutas.
 - No introduzcas datos personales reales ni uses la vista previa para sincronizar. La prueba end-to-end de nube requiere un proyecto/backend y cuentas de prueba independientes.
 
+## Función IA de pruebas
+
+El código de la función está incluido en `supabase/functions/ai-study-preview/index.ts` y su configuración exige JWT en `supabase/config.toml`. Esto es solo código fuente: **no está desplegado**. Para utilizar IA se necesita un proyecto Supabase de pruebas independiente y autorizado, con `GEMINI_API_KEY` guardada como secreto del servidor de ese proyecto. No se debe desplegar en el proyecto real ni compartir sus claves.
+
+La guía didáctica por asignatura y las fechas de las fuentes están en [`docs/SUBJECT-GUIDANCE.md`](docs/SUBJECT-GUIDANCE.md). La IA debe priorizar los apuntes y no presentar criterios antiguos como vigentes.
+
 ## Versión anterior
 
 El botón de versión anterior está desactivado en este entorno: no se incluye una copia histórica aquí, y no se reutiliza el HTML antiguo para evitar reactivar comportamientos de sincronización que no están permitidos en la vista previa.
