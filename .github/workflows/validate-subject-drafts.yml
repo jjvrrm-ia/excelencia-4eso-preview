@@ -48,9 +48,9 @@ jobs:
           if (requiredSubjects.some(subject => !aiGuidance[subject]) || !aiPreviewSource.includes('Enfoque didáctico específico:')) throw new Error('Preview AI must include a teaching approach for all 13 subjects.');
           if (!subjectGuide.includes('Documentación pendiente') || !subjectGuide.includes('Matemáticas B')) throw new Error('Subject guidance source limitations are not documented.');
           const normalizerStart=aiPreviewSource.indexOf('function normalizeGeminiResult(');
-          const normalizerEnd=aiPreviewSource.indexOf('\\nfunction delay(',normalizerStart);
+          const normalizerEnd=aiPreviewSource.indexOf('\nfunction delay(',normalizerStart);
           if(normalizerStart<0||normalizerEnd<0)throw new Error('Gemini result normalizer boundaries are missing.');
-          const normalizeGeminiResult=vm.runInNewContext(aiPreviewSource.slice(normalizerStart,normalizerEnd)+'\\nnormalizeGeminiResult');
+          const normalizeGeminiResult=vm.runInNewContext(aiPreviewSource.slice(normalizerStart,normalizerEnd)+'\nnormalizeGeminiResult');
           const validAiResult={resumen:'Resumen de prueba',preguntas:[{pregunta:'P1',dificultad:'Básica',rubrica:'R1'},{pregunta:'P2',dificultad:'Media',rubrica:'R2'},{pregunta:'P3',dificultad:'Alta',rubrica:'R3'},{pregunta:'P4',dificultad:'Reto',rubrica:'R4'}]};
           const aiResultCases=[
             ['valid four-question analysis accepted',normalizeGeminiResult(validAiResult,'analyze','Gemini test').body?.preguntas?.length===4],
@@ -63,8 +63,8 @@ jobs:
           ];
           for(const [name,passed] of aiResultCases)if(!passed)throw new Error('Gemini output validation: '+name+'.');
           const imageValidatorStart=aiPreviewSource.indexOf('function isValidInlineImage(');
-          const imageValidatorEnd=aiPreviewSource.indexOf('\\nfunction normalizeGeminiResult(',imageValidatorStart);
-          const isValidInlineImage=vm.runInNewContext(aiPreviewSource.slice(imageValidatorStart,imageValidatorEnd)+'\\nisValidInlineImage');
+          const imageValidatorEnd=aiPreviewSource.indexOf('\nfunction normalizeGeminiResult(',imageValidatorStart);
+          const isValidInlineImage=vm.runInNewContext(aiPreviewSource.slice(imageValidatorStart,imageValidatorEnd)+'\nisValidInlineImage');
           const validImage={mimeType:'IMAGE/PNG',data:'aGVsbG8='};
           if(!isValidInlineImage(validImage)||validImage.mimeType!=='image/png'||isValidInlineImage({mimeType:'image/svg+xml',data:'aGVsbG8='})||isValidInlineImage({mimeType:'image/png',data:'not-base64'}))throw new Error('Gemini image validation failed.');
           console.log('Gemini output validation: '+aiResultCases.length+'/'+aiResultCases.length+' cases; inline image MIME/base64 checks passed.');
