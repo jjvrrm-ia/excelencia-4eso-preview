@@ -73,3 +73,13 @@ Completar las pruebas automatizadas de namespace y backend bloqueado. Después, 
 - La misma ejecución prueba MIME permitido, normalización a minúsculas y rechazo de SVG/base64 inválido.
 - Push run #159 (`53143595427`) completado con éxito; el job de validación estático y los seis tests Playwright pasan. El run PR #160 (`53143602165`) se estaba completando en la última comprobación.
 - Estos tests ejecutan funciones puras con datos simulados. No invocan Gemini ni Supabase reales y no demuestran calidad académica de respuestas generadas.
+
+## Controles pendientes antes de desplegar la función IA
+- La función exige JWT y verifica la sesión con Supabase Auth, pero **todavía no implementa cuotas ni limitación de frecuencia por usuario**. No desplegarla en un proyecto accesible a usuarios hasta añadir y probar controles de consumo/abuso y límites operativos.
+- CORS con origen comodín no sustituye autenticación ni autorización. El JWT es obligatorio; aun así, el endpoint no implementa todavía una política de autorización por perfil académico. En pruebas, los perfiles son etiquetas de contexto y no identidades verificadas.
+- Los nombres de modelos Gemini configurables no se han validado contra un backend real. No afirmar disponibilidad ni calidad hasta probar en el proyecto de pruebas.
+- La función IA sigue sin despliegue. No introducir secretos ni datos reales.
+
+## Sincronización de perfiles
+- La función `syncNow()` de preview se ha reducido a un mensaje y ya no conserva la implementación remota inalcanzable. La vista previa no contiene una ruta activa de lectura/escritura de perfiles en Supabase.
+- El workflow CI se ha actualizado para exigir que `syncNow()` no incluya cliente Supabase ni lógica de escritura de perfiles.
