@@ -116,6 +116,23 @@ test('usa almacenamiento y sesión de preview sin tocar claves de estable', asyn
   expect(backup.data.eso_schedule_javier_recio).not.toBe('STABLE_PROFILE_MARKER');
 });
 
+test('mantiene horarios independientes para los tres perfiles', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => updateScheduleCell('Lunes', 0, 'Física y Química'));
+  await page.locator('#userSelect').selectOption('SOFÍA RECIO');
+  await page.evaluate(() => updateScheduleCell('Lunes', 0, 'Lengua y Literatura'));
+  await page.locator('#userSelect').selectOption('JAVIER RECIO');
+  await page.evaluate(() => updateScheduleCell('Lunes', 0, 'Biología y Geología (EN)'));
+  const schedules = await page.evaluate(() => ({
+    gema: JSON.parse(localStorage.getItem('excelencia-preview-v1:eso_schedule_gema_recio')),
+    sofia: JSON.parse(localStorage.getItem('excelencia-preview-v1:eso_schedule_sof_a_recio')),
+    javier: JSON.parse(localStorage.getItem('excelencia-preview-v1:eso_schedule_javier_recio'))
+  }));
+  expect(schedules.gema.Lunes[0]).toBe('Física y Química');
+  expect(schedules.sofia.Lunes[0]).toBe('Lengua y Literatura');
+  expect(schedules.javier.Lunes[0]).toBe('Biología y Geología (EN)');
+});
+
 test('mantiene desactivada la sincronización remota desde la interfaz', async ({ page }) => {
   await openApp(page);
   await page.getByRole('button', { name: 'Sincronizar ahora' }).click();
