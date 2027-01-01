@@ -116,6 +116,14 @@ test('usa almacenamiento y sesión de preview sin tocar claves de estable', asyn
   expect(backup.data.eso_schedule_javier_recio).not.toBe('STABLE_PROFILE_MARKER');
 });
 
+test('mantiene desactivada la sincronización remota desde la interfaz', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('button', { name: 'Sincronizar ahora' }).click();
+  await expect(page.locator('#cloudMessage')).toContainText('Sincronización remota desactivada en la vista previa');
+  const calls = await page.evaluate(() => window.__mockCalls);
+  expect(calls).toHaveLength(0);
+});
+
 test('aisla borradores por asignatura y perfil', async ({ page }) => {
   await openApp(page);
 
