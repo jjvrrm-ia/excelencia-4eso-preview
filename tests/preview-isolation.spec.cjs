@@ -96,6 +96,12 @@ test('usa almacenamiento y sesión de preview sin tocar claves de estable', asyn
   expect(state.client.url).toBe('https://test-project.supabase.co');
   expect(state.client.key).toBe('test-publishable-key');
   expect(state.client.storageKey).toBe('excelencia-preview-auth-v1');
+  await page.locator('#supabaseUrl').fill('https://htgdnqebufodfmuaxrrz.supabase.co');
+  await page.locator('#supabaseAnonKey').fill('real-public-key');
+  await page.getByRole('button', { name: 'Guardar configuración' }).click();
+  await expect(page.locator('#cloudMessage')).toContainText('proyecto Supabase real está bloqueado');
+  const savedPreviewConfig = await page.evaluate(() => JSON.parse(window.localStorage.getItem('excelencia-preview-v1:excelencia_supabase_config_preview_v1') || '{}'));
+  expect(savedPreviewConfig.url).toBe('https://test-project.supabase.co');
 });
 
 test('aisla borradores por asignatura y perfil', async ({ page }) => {
