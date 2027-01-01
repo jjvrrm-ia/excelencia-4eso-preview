@@ -67,3 +67,9 @@ Completar las pruebas automatizadas de namespace y backend bloqueado. Después, 
 - Job Playwright: 6/6 pruebas pasadas en Chromium, con backend simulado y red externa bloqueada. Incluye namespace/storageKey propios, preservación de claves estables simuladas, separación de borradores por perfil/asignatura, controles de fotos/análisis y previsiones por contexto.
 - La función fuente `ai-study-preview` y la configuración JWT se incluyen en la rama, pero no se han desplegado ni probado contra Supabase/Gemini.
 - No se ha hecho prueba manual en instalación PWA, no hay segundo origen desplegado y no se han usado perfiles/datos reales.
+
+## Validación adicional de IA — 2027-01-01
+- En el commit `895cf3fef8a019f99c4258f4bebeaffaad2ce01b`, CI ejecuta siete casos del normalizador de salida Gemini: acepta una respuesta completa, rechaza tres preguntas, orden de dificultad incorrecto, rúbrica vacía y resumen vacío; valida también la respuesta de búsqueda y rechaza respuesta vacía.
+- La misma ejecución prueba MIME permitido, normalización a minúsculas y rechazo de SVG/base64 inválido.
+- Push run #159 (`53143595427`) completado con éxito; el job de validación estático y los seis tests Playwright pasan. El run PR #160 (`53143602165`) se estaba completando en la última comprobación.
+- Estos tests ejecutan funciones puras con datos simulados. No invocan Gemini ni Supabase reales y no demuestran calidad académica de respuestas generadas.
