@@ -29,6 +29,7 @@ jobs:
           const aiPreviewSource = fs.readFileSync('supabase/functions/ai-study-preview/index.ts', 'utf8');
           const supabaseConfig = fs.readFileSync('supabase/config.toml', 'utf8');
           const subjectGuide = fs.readFileSync('docs/SUBJECT-GUIDANCE.md', 'utf8');
+          const gitignore = fs.readFileSync('.gitignore', 'utf8');
           if (html.includes('apiKeyModal') || html.includes('apiKeyInput') || html.includes('saveApiKey') || html.includes('updateApiKeyButton') || html.includes("previewStorage.setItem('gemini_api_key'")) throw new Error('Candidate must not expose or store a Gemini key in browser storage.');
           if (!html.includes("previewStorage.removeItem('gemini_api_key')")) throw new Error('Candidate must clear any inherited legacy Gemini key from its own namespace.');
           if (html.includes('Gemini 3.8 Flash')) throw new Error('Candidate must not announce an unverified Gemini model version.');
@@ -46,6 +47,7 @@ jobs:
           const requiredSubjects = ['Matemáticas B','Física y Química','Biología y Geología (EN)','Lengua y Literatura','Inglés B2+','INGLÉS B2 – EOI COMUNIDAD DE MADRID','Geografía e Historia (EN)','Educación Física','Debate','ERASMUS PARIS','CONTROL','Plástica','Atención Educativa'];
           if (requiredSubjects.some(subject => !aiGuidance[subject]) || !aiPreviewSource.includes('Enfoque didáctico específico:')) throw new Error('Preview AI must include a teaching approach for all 13 subjects.');
           if (!subjectGuide.includes('Documentación pendiente') || !subjectGuide.includes('Matemáticas B')) throw new Error('Subject guidance source limitations are not documented.');
+          if (!gitignore.includes('.env') || !gitignore.includes('supabase/.env') || !gitignore.includes('supabase/.temp/')) throw new Error('Local secrets and Supabase temporary files must be ignored by Git.');
           if (!readme.includes('excelencia-preview-v1:') || !readme.includes('no es una frontera de seguridad') || !isolationPlan.includes('No se migran datos antiguos desde claves sin prefijo')) throw new Error('Storage namespace limits and no-migration policy must be documented.');
           const parts = html.split('<script').slice(1);
           let checked = 0;
