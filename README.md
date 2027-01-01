@@ -10,7 +10,7 @@ La vista previa se mantiene separada de GitHub Pages de producción. Los cambios
 
 - Las funciones de IA llaman a `ai-study-preview`, no a la función original `ai-study`.
 - La sincronización remota está desactivada en esta copia para evitar cualquier escritura accidental sobre los tres perfiles reales de Supabase.
-- Los perfiles, horarios, exámenes y archivos se pueden probar localmente en el almacenamiento aislado del origen de vista previa.
+- Los perfiles, horarios, exámenes y archivos se almacenan en el navegador de esta vista previa. **Aviso:** GitHub Pages de la misma cuenta comparte origen entre rutas, por lo que `localStorage` puede coincidir con otras apps de `jjvrrm-ia.github.io`. No introduzcas datos reales ni supongas aislamiento entre rutas.
 - No introduzcas datos personales reales ni uses la vista previa para sincronizar. La prueba end-to-end de nube requiere un proyecto/backend y cuentas de prueba independientes.
 
 ## Versión anterior
