@@ -1503,7 +1503,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     const DEFAULT_SUPABASE_URL='';
     const DEFAULT_SUPABASE_KEY='';
     function readCloudConfig(){try{const saved=JSON.parse(previewStorage.getItem(CLOUD_CONFIG_KEY)||'{}');return {url:saved.url||'',key:saved.key||''};}catch(e){return {url:'',key:''};}}
-    function isAllowedPreviewBackend(url){try{const parsed=new URL(url);return parsed.protocol==='https:'&&parsed.hostname.toLowerCase()!=='htgdnqebufodfmuaxrrz.supabase.co';}catch(_){return false;}}
+    function isAllowedPreviewBackend(url){try{const parsed=new URL(url);return parsed.protocol==='https:'&&parsed.hostname.toLowerCase().replace(/\\.$/,'')!=='htgdnqebufodfmuaxrrz.supabase.co';}catch(_){return false;}}
     function initCloud(){
       previewStorage.removeItem('gemini_api_key');
       const cfg=readCloudConfig(),urlEl=document.getElementById('supabaseUrl'),keyEl=document.getElementById('supabaseAnonKey');
